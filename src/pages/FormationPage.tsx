@@ -8,6 +8,8 @@ import FilterSidebar, {
 } from '../components/formations/FilterSidebar'
 import { Search } from '../components/ui/Icons'
 import { FACULTIES, LABELS, type FacultyKey } from '../data/formations'
+import { fetchPublishedCourses, type CatalogCourse } from '../lib/courses'
+import { presentCourse } from '../hooks/useResolvedCourse'
 import '../styles/home.css'
 import '../styles/formations.css'
 
@@ -19,6 +21,8 @@ const normalize = (s: string) =>
 
 export default function FormationPage({ faculty }: { faculty: FacultyKey }) {
   const data = FACULTIES[faculty]
+  const [result, setResult] = useState<{ faculty: FacultyKey; rows: CatalogCourse[]; error: string } | null>(null)
+  const currentResult = result?.faculty === faculty ? result : null
 
   const [query, setQuery] = useState('')
   const [year, setYear] = useState<YearFilter>('all')
@@ -29,16 +33,25 @@ export default function FormationPage({ faculty }: { faculty: FacultyKey }) {
     document.title = `${data.name} — EliteMed`
   }, [data.name])
 
+  useEffect(() => {
+    let active = true
+    fetchPublishedCourses(faculty).then(({ data: rows, error }) => {
+      if (!active) return
+      setResult({ faculty, rows, error: error ? 'Catalogue indisponible pour le moment.' : '' })
+    })
+    return () => { active = false }
+  }, [faculty])
+
   const filtered = useMemo(() => {
     const q = normalize(query.trim())
-    return data.courses.filter((c) => {
+    return (currentResult?.rows ?? []).map((row) => presentCourse(row, faculty)).filter((c) => {
       if (year !== 'all' && !c.years.includes(year)) return false
       if (level !== 'all' && c.level !== level) return false
       if (!q) return true
       const haystack = normalize([c.title, c.text, c.yearLabel, c.highlight ?? '', ...c.tags].join(' '))
       return haystack.includes(q)
     })
-  }, [data.courses, query, year, level])
+  }, [currentResult, faculty, query, year, level])
 
   const total = filtered.length
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
@@ -89,7 +102,11 @@ export default function FormationPage({ faculty }: { faculty: FacultyKey }) {
               </span>
             </div>
 
-            {total === 0 ? (
+            {!currentResult ? (
+              <p className="catalog__empty" role="status">Chargement du catalogue…</p>
+            ) : currentResult.error ? (
+              <p className="catalog__empty" role="alert">{currentResult.error}</p>
+            ) : total === 0 ? (
               <p className="catalog__empty">{LABELS.empty}</p>
             ) : (
               <div className="catalog__grid">

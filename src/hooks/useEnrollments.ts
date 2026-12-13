@@ -1,57 +1,54 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import {
-  fetchEnrollments,
-  updateEnrollmentStatus,
-  type Enrollment,
-  type EnrollmentStatus,
-} from '../lib/enrollments'
+import { fetchCurrentEntitlements, fetchEnrollments, revokeAccess, updateEnrollmentStatus,
+  type Enrollment, type Entitlement, type ReviewDecision } from '../lib/enrollments'
 
 export function useEnrollments() {
   const [items, setItems] = useState<Enrollment[]>([])
+  const [access, setAccess] = useState<Entitlement[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
+  const revision = useRef(0)
+
+  const invalidate = useCallback(() => ++revision.current, [])
+  const refresh = useCallback(async () => {
+    const attempt = invalidate()
+    const [orders, rights] = await Promise.all([fetchEnrollments(), fetchCurrentEntitlements()])
+    if (attempt !== revision.current) return
+    setError(orders.error?.message ?? rights.error?.message ?? '')
+    setItems(orders.data)
+    setAccess(rights.data)
+    setLoading(false)
+  }, [invalidate])
 
   useEffect(() => {
-    let active = true
-
-    const applyFetch = () => {
-      fetchEnrollments().then(({ data, error }) => {
-        if (!active) return
-        if (error) setError(error.message)
-        else {
-          setError('')
-          setItems(data)
-        }
-        setLoading(false)
-      })
-    }
-
-    applyFetch()
-
-    // Nouvelles demandes / changements en direct (si Realtime est activé)
-    const channel = supabase
-      .channel('enrollments-admin')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'enrollments' }, () => {
-        applyFetch()
-      })
+    void refresh()
+    const channel = supabase.channel('admin-orders')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'entitlements' }, refresh)
       .subscribe()
-
+    window.addEventListener('focus', refresh)
     return () => {
-      active = false
-      supabase.removeChannel(channel)
+      invalidate()
+      window.removeEventListener('focus', refresh)
+      void supabase.removeChannel(channel)
     }
-  }, [])
+  }, [refresh, invalidate])
 
-  const setStatus = useCallback(async (id: string, status: EnrollmentStatus) => {
+  async function setStatus(id: string, status: ReviewDecision, reason: string, days: number | null = null) {
     setBusyId(id)
-    setError('')
-    const { data, error } = await updateEnrollmentStatus(id, status)
-    if (error) setError(error.message)
-    else if (data) setItems((prev) => prev.map((e) => (e.id === id ? data : e)))
+    const result = await updateEnrollmentStatus(id, status, reason, days)
+    if (result.error) setError(result.error.message)
+    else await refresh()
     setBusyId(null)
-  }, [])
-
-  return { items, loading, error, busyId, setStatus }
+  }
+  async function revoke(orderId: string, entitlementId: string, reason: string) {
+    setBusyId(orderId)
+    const result = await revokeAccess(entitlementId, reason)
+    if (result.error) setError(result.error.message)
+    else await refresh()
+    setBusyId(null)
+  }
+  return { items, access, loading, error, busyId, setStatus, revoke }
 }

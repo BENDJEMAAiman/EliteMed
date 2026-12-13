@@ -34,19 +34,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
 
     supabase
-      .from("admins")
-      .select("user_id")
-      .eq("user_id", uid)
+      .from("profiles")
+      .select("role, status")
+      .eq("id", uid)
       .maybeSingle()
-      .then(({ data, error }) => {
-        console.log("[admin check]", { uid, data, error });
-        if (!cancelled) setAdminCheck({ uid, value: !!data });
+      .then(({ data }) => {
+        if (!cancelled) setAdminCheck({ uid, value: data?.role === "admin" && data.status === "active" });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [uid]);
+  }, [uid, session?.access_token]);
 
   const value = useMemo<AuthContextValue>(() => {
     const adminResolved = !uid || adminCheck?.uid === uid;

@@ -225,10 +225,10 @@
   font-weight: 700;
 }
 
-.student-dash__status--en_attente { background: var(--yellow-soft); color: #5c4a00; }
-.student-dash__status--confirme { background: var(--blue-tint); color: var(--navy); }
-.student-dash__status--paye { background: #d9f2e1; color: #176b37; }
-.student-dash__status--rejete { background: #fde4e4; color: #b42318; }
+.student-dash__status--pending { background: var(--yellow-soft); color: #5c4a00; }
+.student-dash__status--submitted { background: var(--blue-tint); color: var(--navy); }
+.student-dash__status--approved { background: #d9f2e1; color: #176b37; }
+.student-dash__status--expired, .student-dash__status--rejected { background: #fde4e4; color: #b42318; }
 
 .student-dash__card--skeleton {
   height: 84px;

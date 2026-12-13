@@ -7,6 +7,8 @@ import { useAuth } from '../hooks/useAuth'
 import {
   STATUS_LABELS,
   fetchMyEnrollments,
+  fetchLibrary,
+  canAttach,
   formatDate,
   formatPrice,
   type Enrollment,
@@ -15,19 +17,19 @@ import {
 import '../styles/home.css'
 import './DashboardPage.css'
 
-type Filter = 'all' | 'en_attente' | 'confirme' | 'paye'
+type Filter = 'all' | EnrollmentStatus
 
 const TABS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'Tous' },
-  { key: 'en_attente', label: STATUS_LABELS.en_attente },
-  { key: 'confirme', label: STATUS_LABELS.confirme },
-  { key: 'paye', label: STATUS_LABELS.paye },
+  ...Object.entries(STATUS_LABELS).map(([key, label]) => ({ key: key as EnrollmentStatus, label })),
 ]
 
 export default function DashboardPage() {
   const { user } = useAuth()
   const [items, setItems] = useState<Enrollment[]>([])
+  const [library, setLibrary] = useState<Awaited<ReturnType<typeof fetchLibrary>>['data']>([])
   const [loading, setLoading] = useState(true)
+  const [loadedFor, setLoadedFor] = useState('')
   const [error, setError] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
 
@@ -39,13 +41,12 @@ export default function DashboardPage() {
     if (!user) return
     let active = true
 
-    fetchMyEnrollments(user.id).then(({ data, error }) => {
+    Promise.all([fetchMyEnrollments(user.id), fetchLibrary(user.id)]).then(([orders, rights]) => {
       if (!active) return
-      if (error) setError(error.message)
-      else {
-        setError('')
-        setItems(data)
-      }
+      setError(orders.error?.message ?? rights.error?.message ?? '')
+      setItems(orders.data)
+      setLibrary(rights.data)
+      setLoadedFor(user.id)
       setLoading(false)
     })
 
@@ -75,6 +76,18 @@ export default function DashboardPage() {
             </Link>
           </header>
 
+          {loadedFor === user?.id && library.length > 0 && (
+            <section className="student-dash__list" aria-label="Mes formations accessibles">
+              <h2>Ma bibliothèque</h2>
+              {library.map(e => <article key={e.id} className="student-dash__card">
+                <div><h3>{e.bundle.title}</h3>
+                  <p>{e.expires_at ? 'Accès jusqu’au ' + formatDate(e.expires_at) : 'Accès sans échéance'}</p>
+                </div>
+                <Link to={'/contenu/' + e.bundle.id} className="student-dash__card-btn student-dash__card-btn--blue">
+                  Accéder au contenu</Link>
+              </article>)}
+            </section>
+          )}
           <div className="student-dash__toolbar">
             <div className="student-dash__tabs" role="tablist" aria-label="Filtrer par statut">
               {TABS.map(({ key, label }) => (
@@ -92,9 +105,9 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {error && <p className="student-dash__error">{error}</p>}
+          {loadedFor === user?.id && error && <p className="student-dash__error">{error}</p>}
 
-          {loading ? (
+          {loading || loadedFor !== user?.id ? (
             <div className="student-dash__list" aria-busy="true">
               <div className="student-dash__card student-dash__card--skeleton" />
               <div className="student-dash__card student-dash__card--skeleton" />
@@ -121,12 +134,12 @@ export default function DashboardPage() {
                       <span className="student-dash__date">· {formatDate(e.created_at)}</span>
                     </div>
                     <h2>
-                      {e.course_title} — {e.level_label}
+                      {e.course_title}
                     </h2>
                   </div>
                   <div className="student-dash__card-side">
                     <span className="student-dash__price">{formatPrice(e.price)}</span>
-                    {(e.status === 'en_attente' || e.status === 'confirme') && (
+                    {canAttach(e) && (
                       <Link
                         to={`/paiement/${e.id}`}
                         state={{ enrollment: e }}
@@ -135,15 +148,9 @@ export default function DashboardPage() {
                         Finaliser le paiement
                       </Link>
                     )}
-                    {e.status === 'paye' && (
-                      <Link
-                        to={`/contenu/${e.course_id ?? 'anatomie-osteologie'}`}
-                        state={{ enrollment: e }}
-                        className="student-dash__card-btn student-dash__card-btn--blue"
-                      >
-                        Accéder au contenu
-                      </Link>
-                    )}
+                    {!canAttach(e) && <Link to={'/paiement/' + e.id} className="student-dash__card-btn student-dash__card-btn--blue">
+                      Détails de la commande
+                    </Link>}
                   </div>
                 </article>
               ))}

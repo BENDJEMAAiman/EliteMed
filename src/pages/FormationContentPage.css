@@ -236,6 +236,70 @@
   }
 }
 
+/* Lien pas encore ajouté par l'équipe */
+.access-card__btn--disabled {
+  background: var(--chip);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.access-card__btn--disabled:hover {
+  opacity: 1;
+  transform: none;
+}
+
+.content-page__state {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* Documents lisibles dans le lecteur sécurisé */
+.content-files {
+  margin-bottom: 28px;
+}
+
+.content-files__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.content-files__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--chip);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.content-files__item:hover {
+  border-color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.content-files__item span {
+  flex: 1;
+  min-width: 0;
+}
+
+.content-files__item small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
 @media (max-width: 640px) {
   .content-page__head h1 { font-size: 28px; }
+  .access-card__btn { min-height: 46px; }
 }

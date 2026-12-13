@@ -6,22 +6,19 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
-  Check,
-  CheckCircle,
   CheckSquare,
-  Clipboard,
   Clock,
   PlayCircle,
-  User,
 } from '../components/ui/Icons'
-import { LEVEL_BADGES, findCourse } from '../data/formations'
+import { LEVEL_BADGES } from '../data/formations'
+import { useResolvedCourse } from '../hooks/useResolvedCourse'
 import { formatPrice } from '../lib/enrollments'
 import '../styles/home.css'
 import './CourseDetailPage.css'
 
 export default function CourseDetailPage() {
   const { faculty: facultyKey, courseId } = useParams()
-  const resolved = findCourse(facultyKey, courseId)
+  const { resolved, loading, error } = useResolvedCourse(facultyKey, courseId)
   const [paymentMode, setPaymentMode] = useState('baridimob')
 
   useEffect(() => {
@@ -30,13 +27,17 @@ export default function CourseDetailPage() {
       : 'Formation introuvable — EliteMed'
   }, [resolved])
 
+  if (loading) {
+    return <main className="coming-soon"><p role="status">Chargement de la formation…</p></main>
+  }
+
   if (!resolved) {
     return (
       <>
         <Navbar />
         <main className="coming-soon">
           <h1 className="section-title section-title--xl">Formation introuvable</h1>
-          <p className="section-sub">Ce module n&apos;existe pas ou a été déplacé.</p>
+          <p className="section-sub">{error || 'Ce module n’existe pas, est masqué ou a été déplacé.'}</p>
           <Link to="/medecine" className="link-arrow">← Retour aux formations</Link>
         </main>
         <Footer />
@@ -44,19 +45,7 @@ export default function CourseDetailPage() {
     )
   }
 
-  const {
-    faculty,
-    course,
-    price,
-    duration,
-    qcmCount,
-    resourcesLabel,
-    instructor,
-    lessonSummary,
-    overview,
-    outcomes,
-    chapters,
-  } = resolved
+  const { faculty, course, price, accessDays, items, outlineError } = resolved
 
   const joinPath = `/${faculty.key}/${course.id}/rejoindre`
 
@@ -75,70 +64,46 @@ export default function CourseDetailPage() {
             <div className="course-detail__main">
               <div className="course-detail__badges">
                 <span className="course-detail__pill">
-                  {course.yearLabel.toUpperCase()} • {faculty.name.toUpperCase()}
+                  {[course.yearLabel, faculty.name].filter(Boolean).join(' • ').toUpperCase()}
                 </span>
-                <span className="course-detail__level">{LEVEL_BADGES[course.level]}</span>
+                {course.level && <span className="course-detail__level">{LEVEL_BADGES[course.level]}</span>}
               </div>
 
               <h1>{course.title}</h1>
-              <p className="course-detail__overview">{overview}</p>
+              {course.text && <p className="course-detail__overview">{course.text}</p>}
 
               <div className="course-detail__metrics">
                 <div className="metric-box">
                   <Clock size={16} />
-                  <span>Durée totale</span>
-                  <strong>{duration}</strong>
+                  <span>Durée d’accès</span>
+                  <strong>{accessDays} jours</strong>
                 </div>
-                <div className="metric-box">
-                  <Clipboard size={16} />
-                  <span>Banque QCM</span>
-                  <strong>{qcmCount}</strong>
-                </div>
-                <div className="metric-box">
+                {!outlineError && <div className="metric-box">
                   <BookOpen size={16} />
                   <span>Ressources</span>
-                  <strong>{resourcesLabel}</strong>
-                </div>
-                <div className="metric-box">
-                  <User size={16} />
-                  <span>Formateur</span>
-                  <strong>{instructor}</strong>
-                </div>
+                  <strong>{items.length}</strong>
+                </div>}
               </div>
 
-              <section className="detail-card">
-                <h2>Ce que vous allez maîtriser</h2>
-                <ul className="outcomes-grid">
-                  {outcomes.map((item) => (
-                    <li key={item}>
-                      <CheckCircle size={18} />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-
-              <section className="detail-card">
+              {outlineError && <p role="alert">Le programme est temporairement indisponible.</p>}
+              {items.length > 0 && <section className="detail-card">
                 <div className="detail-card__head">
                   <h2>Programme du module</h2>
-                  <span className="detail-card__summary">{lessonSummary}</span>
                 </div>
 
                 <ul className="syllabus-list">
-                  {chapters.map((ch) => (
-                    <li key={ch.title} className="syllabus-item">
+                  {items.map((item) => (
+                    <li key={item.id} className="syllabus-item">
                       <div className="syllabus-item__left">
-                        {ch.isExam ? <CheckSquare size={18} /> : <PlayCircle size={18} />}
-                        <div>
-                          <strong>{ch.title}</strong>
-                          <p>{ch.subtitle}</p>
-                        </div>
+                        {item.kind === 'exam' || item.kind === 'qcm' ? <CheckSquare size={18} />
+                          : item.media_type === 'video' ? <PlayCircle size={18} /> : <BookOpen size={18} />}
+                        <strong>{item.title}</strong>
                       </div>
-                      <span className="syllabus-item__meta">{ch.meta}</span>
+                      <span className="syllabus-item__meta">{item.media_type.toUpperCase()}</span>
                     </li>
                   ))}
                 </ul>
-              </section>
+              </section>}
             </div>
 
             {/* Colonne droite : carte tarifaire fixe au scroll */}
@@ -147,27 +112,8 @@ export default function CourseDetailPage() {
                 <span className="pricing-card__badge">Tarif étudiant</span>
                 <div className="pricing-card__price">{formatPrice(price)}</div>
                 <p className="pricing-card__period">
-                  Accès complet pendant toute l&apos;année universitaire (12 mois)
+                  Accès pendant {accessDays} jours à compter de la validation du paiement
                 </p>
-
-                <ul className="pricing-card__features">
-                  <li>
-                    <Check size={16} />
-                    <span>28 cours vidéo HD à la demande</span>
-                  </li>
-                  <li>
-                    <Check size={16} />
-                    <span>{qcmCount} chronométrés et corrigés</span>
-                  </li>
-                  <li>
-                    <Check size={16} />
-                    <span>Fiches de révision PDF téléchargeables</span>
-                  </li>
-                  <li>
-                    <Check size={16} />
-                    <span>Accès forum &amp; questions aux tuteurs</span>
-                  </li>
-                </ul>
 
                 <div className="pricing-card__field">
                   <label htmlFor="payment-mode">Mode de paiement</label>
@@ -176,8 +122,9 @@ export default function CourseDetailPage() {
                     value={paymentMode}
                     onChange={(e) => setPaymentMode(e.target.value)}
                   >
-                    <option value="baridimob">BaridiMob / CCP</option>
+                    <option value="baridimob">BaridiMob</option>
                     <option value="ccp">Virement CCP</option>
+                    <option value="cash">Espèces</option>
                   </select>
                 </div>
 
