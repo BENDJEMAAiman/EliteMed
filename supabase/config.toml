@@ -1,0 +1,32 @@
+project_id = "elitemed"
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/reinitialiser-mot-de-passe"]
+minimum_password_length = 8
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+
+[auth.captcha]
+enabled = true
+provider = "turnstile"
+secret = "env(SUPABASE_AUTH_CAPTCHA_SECRET)"
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+# POST authenticates the user with Supabase Auth. GET uses a DB-issued, short-lived ticket.
+[functions.get-asset]
+verify_jwt = false
+
+# pg_cron authenticates the worker with a dedicated secret stored in Vault.
+[functions.notify]
+verify_jwt = false

@@ -4,7 +4,7 @@ import { LABELS, type Course, type FacultyKey } from '../../data/formations'
 import { ArrowRight, Star } from '../ui/Icons'
 
 interface Props {
-  course: Course
+  course: Pick<Course, 'id' | 'yearLabel' | 'title' | 'text' | 'tags' | 'highlight' | 'featured'>
   faculty: FacultyKey
   /** position dans la liste (décale l'animation d'entrée) */
   index: number
@@ -18,20 +18,20 @@ export default function CourseCard({ course, faculty, index }: Props) {
       className={`course ${featured ? 'course--featured' : ''}`}
       style={{ '--i': index } as CSSProperties}
     >
-      <span className={`pill ${featured ? 'pill--dark' : ''}`}>
+      {course.yearLabel && <span className={`pill ${featured ? 'pill--dark' : ''}`}>
         {featured && <Star size={12} className="pill__star" />}
         {course.yearLabel}
-      </span>
+      </span>}
 
       <h3>{course.title}</h3>
-      <p>{course.text}</p>
+      {course.text && <p>{course.text}</p>}
 
-      <div className="course__tags">
+      {(course.highlight || course.tags.length > 0) && <div className="course__tags">
         {course.highlight && <span className="tag tag--highlight">{course.highlight}</span>}
         {course.tags.map((t) => (
           <span key={t} className="tag">{t}</span>
         ))}
-      </div>
+      </div>}
 
       <div className="course__footer">
         <Link to={`/${faculty}/${course.id}`} className="module__link">

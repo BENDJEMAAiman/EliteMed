@@ -27,7 +27,7 @@ The project is built with **React + TypeScript + Vite** on the frontend and **Su
 
 - **Node.js 22.12 or newer** (required by Vite 8 and the Supabase client)
 - **npm** (comes with Node.js)
-- A **Supabase project** (free plan is enough): https://supabase.com
+- A **Supabase project** for Auth, PostgreSQL, Storage and Edge Functions.
 
 Check your versions:
 
@@ -58,6 +58,7 @@ Create a file named `.env` (or `.env.local`) at the root of the project:
 ```env
 VITE_SUPABASE_URL=https://your-project-id.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
+VITE_TURNSTILE_SITE_KEY=your-public-turnstile-site-key
 ```
 
 You can find both values in your Supabase dashboard under **Project Settings → API**.
@@ -68,11 +69,12 @@ You can find both values in your Supabase dashboard under **Project Settings →
 
 In the Supabase dashboard, go to **Authentication**:
 
-- **Providers → Email**: enable it (disable "Confirm email" if you want instant login during development).
+- Enable the Email provider and email confirmation. Set the minimum password length to 8.
 - **Providers → Google**: enable it and add your Google OAuth Client ID and Secret.
-- **URL Configuration**: add `http://localhost:5173` to the **Redirect URLs** (and your production URL later).
+- Allow `http://localhost:5173/reinitialiser-mot-de-passe` as a redirect URL for password recovery.
+- Set up the matching Turnstile secret in Auth attack protection and enable TOTP for administrators.
 
-When signing up, the user's `full_name` and `phone` are stored in the user metadata.
+The signup trigger creates a student profile. Administrators verify their authenticator before opening the studio. Migration, storage, and email setup are documented in [the backend guide](supabase/README.md).
 
 ### 5. Run the development server
 

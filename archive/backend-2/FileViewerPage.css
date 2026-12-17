@@ -1,0 +1,98 @@
+.viewer {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #eef1f6;
+}
+
+.viewer__bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--chip, #e3e8f0);
+}
+
+.viewer__bar h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink, #0b1f4b);
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.viewer__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--ink, #0b1f4b);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.viewer__reload {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--chip, #e3e8f0);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink, #0b1f4b);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.viewer__stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+
+.viewer__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+
+/* Filigrane : l'e-mail de l'étudiant, en diagonale, sans bloquer la lecture */
+.viewer__watermark {
+  position: absolute;
+  inset: -20%;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: space-around;
+  justify-content: space-around;
+  gap: 90px 50px;
+  transform: rotate(-24deg);
+  color: #0b1f4b;
+  font-size: 18px;
+  font-weight: 600;
+  opacity: 0.13;
+  pointer-events: none;
+  user-select: none;
+}
+
+.viewer__msg {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: 48px 20px;
+  color: var(--muted, #5b6b88);
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .viewer__bar { gap: 8px; padding: 8px 12px; }
+  .viewer__watermark { font-size: 15px; gap: 70px 30px; }
+}

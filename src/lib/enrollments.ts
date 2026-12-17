@@ -1,100 +1,139 @@
 import { supabase } from './supabase'
 
-export type EnrollmentStatus = 'en_attente' | 'confirme' | 'paye' | 'rejete'
-export type ReceiptChannel = 'whatsapp' | 'telegram'
-
-export interface Enrollment {
+export type EnrollmentStatus = 'pending' | 'submitted' | 'approved' | 'rejected' | 'expired'
+export type ReviewDecision = 'approved' | 'rejected'
+export type PaymentMethod = 'cash' | 'ccp' | 'baridimob'
+export type ReceiptChannel = 'whatsapp' | 'telegram' | 'upload'
+export const STATUS_LABELS: Record<EnrollmentStatus, string> = {
+  pending: 'En attente', submitted: 'À vérifier', approved: 'Payé', rejected: 'Rejeté', expired: 'Expiré',
+}
+export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
+  cash: 'Espèces', ccp: 'CCP', baridimob: 'BaridiMob',
+}
+export interface OrderLine {
+  id: string
+  bundle_id: string
+  title: string
+  unit_price: number
+  access_days: number
+}
+export interface Entitlement {
+  id: string
+  user_id: string
+  bundle_id: string
+  starts_at: string
+  expires_at: string | null
+  revoked_at: string | null
+}
+export function isCurrent(e: Entitlement) {
+  const now = Date.now()
+  return !e.revoked_at && Date.parse(e.starts_at) <= now && (e.expires_at === null || Date.parse(e.expires_at) > now)
+}
+interface OrderRow {
   id: string
   ref: string
+  user_id: string | null
   created_at: string
-  course_id?: string
-  course_title: string
-  level_label: string
-  price: number
-  student_name: string
-  student_phone: string | null
-  receipt_channel: ReceiptChannel | null
+  expires_at: string
   status: EnrollmentStatus
+  payment_method: PaymentMethod | null
+  proof_channel: ReceiptChannel | null
+  proof_path: string | null
+  proof_bucket: 'receipts' | 'proofs'
+  review_note: string | null
+  student_name: string | null
+  student_phone: string | null
+  items: OrderLine[]
 }
-
-export const STATUS_LABELS: Record<EnrollmentStatus, string> = {
-  en_attente: 'En Attente',
-  confirme: 'Confirmé',
-  paye: 'Payé',
-  rejete: 'Rejeté',
-}
-
-/** Les demandes les plus anciennes d'abord : c'est la file à traiter. */
-export async function fetchEnrollments() {
-  const { data, error } = await supabase
-    .from('enrollments')
-    .select('*')
-    .order('created_at', { ascending: true })
-  return { data: (data ?? []) as Enrollment[], error }
-}
-
-/** Inscriptions de l'étudiant connecté, les plus récentes d'abord. */
-export async function fetchMyEnrollments(userId: string) {
-  const { data, error } = await supabase
-    .from('enrollments')
-    .select('*')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-  return { data: (data ?? []) as Enrollment[], error }
-}
-
-/** Récupère une inscription par son identifiant. */
-export async function fetchEnrollmentById(id: string) {
-  const { data, error } = await supabase
-    .from('enrollments')
-    .select('*')
-    .eq('id', id)
-    .maybeSingle()
-  return { data: data as Enrollment | null, error }
-}
-
-export interface CreateEnrollmentInput {
-  user_id: string
-  course_id: string
+export interface Enrollment extends OrderRow {
   course_title: string
-  level_label: string
   price: number
-  student_name: string
-  student_phone: string
 }
-
-/** Crée une nouvelle demande d'inscription (statut initial `en_attente`). */
-export async function createEnrollment(input: CreateEnrollmentInput) {
-  const { data, error } = await supabase
-    .from('enrollments')
-    .insert({ ...input, status: 'en_attente' })
-    .select()
-    .single()
-  return { data: data as Enrollment | null, error }
+const orderFields = 'id,ref,user_id,created_at,expires_at,status,payment_method,proof_channel,proof_path,proof_bucket,review_note,student_name,student_phone,items:order_items(id,bundle_id,title,unit_price,access_days)'
+const accessFields = 'id,user_id,bundle_id,starts_at,expires_at,revoked_at'
+function asOrder(row: OrderRow): Enrollment {
+  return {
+    ...row, course_title: row.items.map(i => i.title).join(' · '),
+    price: row.items.reduce((sum, item) => sum + Math.round(Number(item.unit_price) * 100), 0) / 100,
+  }
 }
-
-export async function updateEnrollmentStatus(id: string, status: EnrollmentStatus) {
-  const { data, error } = await supabase
-    .from('enrollments')
-    .update({ status, updated_at: new Date().toISOString() })
-    .eq('id', id)
-    .select()
-    .single()
-  return { data: data as Enrollment | null, error }
+export function canAttach(order: Enrollment) {
+  return order.status === 'submitted' || (order.status === 'pending' && Date.parse(order.expires_at) > Date.now())
 }
-
-export const formatPrice = (n: number) =>
-  `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} DA`
-
-export const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
+export async function fetchEnrollments() {
+  const { data, error } = await supabase.from('orders').select(orderFields).order('created_at')
+  return { data: (data ?? []).map(asOrder), error }
+}
+export async function fetchMyEnrollments(userId: string) {
+  const { data, error } = await supabase.from('orders').select(orderFields).eq('user_id', userId)
+    .order('created_at', { ascending: false })
+  return { data: (data ?? []).map(asOrder), error }
+}
+export async function fetchEnrollmentById(id: string) {
+  const { data, error } = await supabase.from('orders').select(orderFields).eq('id', id).maybeSingle()
+  return { data: data ? asOrder(data) : null, error }
+}
+export async function fetchCurrentEntitlements(userId?: string) {
+  let query = supabase.from('entitlements').select(accessFields).is('revoked_at', null)
+  if (userId) query = query.eq('user_id', userId)
+  const { data, error } = await query
+  return { data: ((data ?? []) as Entitlement[]).filter(isCurrent), error }
+}
+export async function fetchLibrary(userId: string) {
+  const { data, error } = await supabase.from('entitlements')
+    .select('id,user_id,bundle_id,starts_at,expires_at,revoked_at,bundle:bundles!inner(id,slug,title)')
+    .eq('user_id', userId).is('revoked_at', null).order('starts_at', { ascending: false })
+  type Entry = Entitlement & { bundle: { id: string; slug: string; title: string } }
+  return { data: ((data ?? []) as unknown as Entry[]).filter(isCurrent), error }
+}
+export async function createEnrollment(bundleIds: string[], method: PaymentMethod, name: string, phone: string) {
+  const { data, error } = await supabase.rpc('create_order', {
+    p_bundle_ids: bundleIds, p_payment_method: method, p_student_name: name, p_student_phone: phone,
   })
-
+  return error ? { data: null, error } : fetchEnrollmentById(data.id)
+}
+export async function updateEnrollmentStatus(id: string, status: ReviewDecision, note: string, days: number | null) {
+  const { error } = await supabase.rpc('admin_review_order', {
+    p_order_id: id, p_status: status, p_reason: note, p_duration_override: days,
+  })
+  return { error }
+}
+export async function revokeAccess(id: string, reason: string) {
+  const { error } = await supabase.rpc('admin_revoke', { p_entitlement_id: id, p_reason: reason })
+  return { error }
+}
+export async function attachProof(order: Enrollment, channel: ReceiptChannel, path: string | null = null) {
+  const { data, error } = await supabase.rpc('attach_proof', {
+    p_order_id: order.id, p_channel: channel, p_path: path,
+  })
+  if (error) return { data: null, error }
+  if (order.proof_path && order.proof_bucket === 'proofs' && order.proof_path !== path) {
+    await supabase.storage.from('proofs').remove([order.proof_path])
+  }
+  return { data: asOrder({ ...order, ...data, items: order.items }), error: null }
+}
+export async function uploadReceipt(order: Enrollment, userId: string, file: File) {
+  const ext = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'bin'
+  const path = userId + '/' + order.id + '/' + crypto.randomUUID() + '.' + ext
+  const { error } = await supabase.storage.from('proofs').upload(path, file, { contentType: file.type, upsert: false })
+  if (error) return { data: null, error }
+  const result = await attachProof(order, 'upload', path)
+  if (result.error) await supabase.storage.from('proofs').remove([path])
+  return result
+}
+export async function getReceiptUrl(order: Enrollment) {
+  if (!order.proof_path) return null
+  const { data } = await supabase.storage.from(order.proof_bucket).createSignedUrl(order.proof_path, 300)
+  return data?.signedUrl ?? null
+}
+const money = new Intl.NumberFormat('fr-DZ', { maximumFractionDigits: 2 })
+export const formatPrice = (n: number) => money.format(n) + ' DA'
+export const formatDate = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', {
+  day: 'numeric', month: 'short', year: 'numeric',
+})
 export function receiptText(channel: ReceiptChannel | null) {
   if (channel === 'whatsapp') return 'Reçu envoyé via WhatsApp'
   if (channel === 'telegram') return 'Reçu envoyé via Telegram'
+  if (channel === 'upload') return 'Reçu téléversé sur la plateforme'
   return 'En attente de reçu'
 }

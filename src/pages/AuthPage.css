@@ -22,6 +22,27 @@
   text-align: center;
 }
 
+.auth-home-link {
+  display: flex;
+  width: fit-content;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  color: #174e91;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-home-link:hover {
+  text-decoration: underline;
+}
+
+.auth-home-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
 .auth-logo {
   width: 80px;
   height: 80px;
@@ -232,6 +253,34 @@
 
   .auth-blue-panel {
     display: none;
+  }
+
+  /* Évite le zoom automatique d'iOS (champs < 16 px) et agrandit les cibles tactiles */
+  .auth-card input:not([type='checkbox']) {
+    height: 46px;
+    font-size: 16px;
+  }
+
+  .primary-button,
+  .google-button {
+    min-height: 46px;
+    font-size: 14px;
+  }
+
+  .text-button {
+    min-height: 36px;
+    font-size: 13px;
+  }
+
+  .show-password {
+    padding: 8px;
+    font-size: 12px;
+  }
+
+  .subtitle,
+  .bottom-text,
+  .remember {
+    font-size: 13px;
   }
 
   .auth-card {

@@ -8,20 +8,19 @@ import {
   Check,
   CloseIcon,
   Mail,
-  MessageSquare,
   Phone,
   User,
   UserPlus,
 } from '../components/ui/Icons'
 import { useAuth } from '../hooks/useAuth'
-import { findCourse } from '../data/formations'
-import { createEnrollment, formatPrice, type Enrollment } from '../lib/enrollments'
+import { useResolvedCourse } from '../hooks/useResolvedCourse'
+import { createEnrollment, formatPrice, STATUS_LABELS, type Enrollment, type PaymentMethod } from '../lib/enrollments'
 import '../styles/home.css'
 import './JoinFormationPage.css'
 
 export default function JoinFormationPage() {
   const { faculty: facultyKey, courseId } = useParams()
-  const resolved = findCourse(facultyKey, courseId)
+  const { resolved, loading: courseLoading, error: courseError } = useResolvedCourse(facultyKey, courseId)
   const { user } = useAuth()
 
   // Pré-remplissage depuis le profil connecté si disponible
@@ -30,9 +29,9 @@ export default function JoinFormationPage() {
 
   const [firstName, setFirstName] = useState(defaultFirst ?? '')
   const [lastName, setLastName] = useState(restName.join(' '))
-  const [email, setEmail] = useState(user?.email ?? '')
+  const email = user?.email ?? ''
   const [phone, setPhone] = useState((user?.user_metadata?.phone as string | undefined) ?? '')
-  const [motivation, setMotivation] = useState('')
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('ccp')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [created, setCreated] = useState<Enrollment | null>(null)
@@ -44,12 +43,17 @@ export default function JoinFormationPage() {
       : 'Inscription à la formation — EliteMed'
   }, [resolved])
 
+  if (courseLoading) {
+    return <main className="coming-soon"><p role="status">Chargement de la formation…</p></main>
+  }
+
   if (!resolved) {
     return (
       <>
         <Navbar />
         <main className="coming-soon">
-          <h1 className="section-title section-title--xl">Formation introuvable</h1>
+          <h1 className="section-title section-title--xl">Formation indisponible</h1>
+          {courseError && <p className="section-sub">{courseError}</p>}
           <Link to="/medecine" className="link-arrow">← Retour aux formations</Link>
         </main>
         <Footer />
@@ -57,55 +61,36 @@ export default function JoinFormationPage() {
     )
   }
 
-  const { faculty, course, price, startDate } = resolved
-  const levelLabel = `${course.yearLabel} ${faculty.name}`
+  const { faculty, course, price, bundleId, accessDays } = resolved
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setError('')
 
-    if (motivation.trim().length < 10) {
-      setError('Votre motivation doit contenir au moins 10 caractères.')
-      return
-    }
 
     setSubmitting(true)
     const studentName = `${firstName.trim()} ${lastName.trim()}`.trim()
 
-    if (user) {
-      const { data, error: insertError } = await createEnrollment({
-        user_id: user.id,
-        course_id: course.id,
-        course_title: course.title,
-        level_label: levelLabel,
-        price,
-        student_name: studentName,
-        student_phone: phone.trim(),
-      })
+    if (!user) {
+      setError('Veuillez vous connecter pour finaliser votre inscription.')
+      setSubmitting(false)
+      return
+    }
 
-      if (insertError) {
-        setError(insertError.message)
-        setSubmitting(false)
-        return
-      }
-      if (data) {
-        setCreated(data)
-        setShowNotice(true)
-      }
-    } else {
-      // Aperçu frontend lorsque l'utilisateur teste sans session Supabase
-      setCreated({
-        id: `demo-${course.id}`,
-        ref: 'REF-EM-2026-0421',
-        created_at: new Date().toISOString(),
-        course_title: course.title,
-        level_label: levelLabel,
-        price,
-        student_name: studentName,
-        student_phone: phone.trim(),
-        receipt_channel: null,
-        status: 'en_attente',
-      })
+    // Titre, niveau et prix sont fixés côté serveur à partir du catalogue.
+    const { data, error: insertError } = await createEnrollment([bundleId], paymentMethod, studentName, phone.trim())
+
+    if (insertError) {
+      setError(
+        insertError.code === '23505'
+          ? 'Vous avez déjà une inscription en cours pour cette formation. Retrouvez-la dans votre tableau de bord.'
+          : insertError.message,
+      )
+      setSubmitting(false)
+      return
+    }
+    if (data) {
+      setCreated(data)
       setShowNotice(true)
     }
 
@@ -157,12 +142,11 @@ export default function JoinFormationPage() {
                   </button>
                 </div>
                 <p>
-                  Votre inscription à <strong>{course.title}</strong> a bien été enregistrée. Nous
-                  vous contacterons sous 24h pour la confirmation.
+                  Votre inscription à <strong>{course.title}</strong> a bien été enregistrée. Retrouvez le paiement et votre référence ci-dessous.
                 </p>
                 <div className="join-success__foot">
                   <span className="join-success__pill">
-                    En Attente · {formatPrice(price)}
+                    {STATUS_LABELS[created.status]} · {formatPrice(created.price)}
                   </span>
                   <div className="join-success__links">
                     <Link to={`/paiement/${created.id}`} state={{ enrollment: created }}>
@@ -191,8 +175,8 @@ export default function JoinFormationPage() {
               <h3>Résumé de la Formation</h3>
               <div className="join-summary__grid">
                 <div>
-                  <span>Date de Début :</span>
-                  <strong>{startDate}</strong>
+                  <span>Durée d’accès</span>
+                  <strong>{accessDays} jours</strong>
                 </div>
                 <div>
                   <span>Niveau :</span>
@@ -247,7 +231,7 @@ export default function JoinFormationPage() {
                   type="email"
                   placeholder="yasmine.benali@elitemed.dz"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  readOnly
                   required
                 />
               </div>
@@ -267,34 +251,24 @@ export default function JoinFormationPage() {
               </div>
 
               <div className="join-field">
-                <label htmlFor="join-motivation">
-                  <MessageSquare size={14} /> Motivation *
-                </label>
-                <textarea
-                  id="join-motivation"
-                  rows={4}
-                  minLength={10}
-                  maxLength={1000}
-                  placeholder="Dites-nous pourquoi vous voulez vous inscrire à cette formation et ce que vous espérez accomplir..."
-                  value={motivation}
-                  onChange={(e) => setMotivation(e.target.value)}
-                  required
-                />
-                <span className="join-field__hint">
-                  Minimum 10 caractères, maximum 1000 caractères
-                </span>
+                <label htmlFor="join-method">Mode de paiement</label>
+                <select id="join-method" value={paymentMethod}
+                  onChange={event => setPaymentMethod(event.target.value as PaymentMethod)}>
+                  <option value="ccp">CCP</option>
+                  <option value="baridimob">BaridiMob</option>
+                  <option value="cash">Espèces</option>
+                </select>
               </div>
 
               {error && <p className="join-form__error">{error}</p>}
 
-              <button type="submit" className="join-form__submit" disabled={submitting}>
+              <button type="submit" className="join-form__submit" disabled={submitting || Boolean(created)}>
                 <UserPlus size={18} />
                 {submitting ? 'Enregistrement...' : "Compléter l'Inscription"}
               </button>
 
               <p className="join-form__note">
-                En vous inscrivant, vous acceptez nos conditions générales. Nous vous contacterons
-                dans les 24 heures pour confirmer votre inscription.
+                Le contenu est disponible après validation du paiement.
               </p>
             </form>
           </section>

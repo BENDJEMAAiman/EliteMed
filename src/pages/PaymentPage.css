@@ -75,10 +75,10 @@
   font-weight: 600;
 }
 
-.payment-status--en_attente { background: var(--yellow-soft); color: #5c4a00; }
-.payment-status--confirme { background: var(--blue-tint); color: var(--navy); }
-.payment-status--paye { background: #d9f2e1; color: #176b37; }
-.payment-status--rejete { background: #fde4e4; color: #b42318; }
+.payment-status--pending { background: var(--yellow-soft); color: #5c4a00; }
+.payment-status--submitted { background: var(--blue-tint); color: var(--navy); }
+.payment-status--approved { background: #d9f2e1; color: #176b37; }
+.payment-status--expired, .payment-status--rejected { background: #fde4e4; color: #b42318; }
 
 .payment-level {
   padding: 4px 10px;
@@ -288,7 +288,57 @@
   }
 }
 
+/* ---- Téléversement du reçu ---- */
+.payment-side__upload {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--chip);
+}
+
+.payment-side__upload label {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.payment-side__upload input[type='file'] {
+  width: 100%;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.payment-side__upload .payment-side__btn {
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.payment-side__upload .payment-side__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.payment-side__ok,
+.payment-side__err {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.payment-side__ok { color: #176b37; }
+.payment-side__err { color: #b42318; }
+
 @media (max-width: 640px) {
   .payment-page__head h1 { font-size: 26px; }
   .payment-card__meta { grid-template-columns: 1fr; }
+  /* RIP / CCP longs : retour à la ligne plutôt que débordement sur petits écrans */
+  .payment-side__details div { flex-wrap: wrap; }
+  .payment-side__details strong { overflow-wrap: anywhere; }
+  /* Cibles tactiles ≥ 44 px */
+  .payment-side__btn,
+  .payment-card__btn { min-height: 46px; }
+  .payment-side__upload input[type='file'] { font-size: 16px; }
 }

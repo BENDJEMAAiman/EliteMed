@@ -14,18 +14,19 @@ type Filter = 'all' | EnrollmentStatus
 
 const TABS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'Tous' },
-  { key: 'en_attente', label: STATUS_LABELS.en_attente },
-  { key: 'confirme', label: STATUS_LABELS.confirme },
-  { key: 'paye', label: STATUS_LABELS.paye },
-  { key: 'rejete', label: STATUS_LABELS.rejete },
+  { key: 'pending', label: STATUS_LABELS.pending },
+  { key: 'submitted', label: STATUS_LABELS.submitted },
+  { key: 'approved', label: STATUS_LABELS.approved },
+  { key: 'rejected', label: STATUS_LABELS.rejected },
+  { key: 'expired', label: STATUS_LABELS.expired },
 ]
 
 const normalize = (s: string) =>
   s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 export default function AdminDashboardPage() {
-  const { items, loading, error, busyId, setStatus } = useEnrollments()
-  const [filter, setFilter] = useState<Filter>('en_attente')
+  const { items, loading, error, busyId, setStatus, access, revoke } = useEnrollments()
+  const [filter, setFilter] = useState<Filter>('submitted')
   const [query, setQuery] = useState('')
 
   useEffect(() => {
@@ -64,32 +65,32 @@ export default function AdminDashboardPage() {
             <StatCard
               index={0}
               label="EN ATTENTE"
-              value={count('en_attente')}
+              value={count('pending')}
               hint="Demandes à traiter"
               tone="yellow"
               icon={<Clock size={20} />}
-              active={filter === 'en_attente'}
-              onClick={() => toggle('en_attente')}
+              active={filter === 'pending'}
+              onClick={() => toggle('pending')}
             />
             <StatCard
               index={1}
-              label="CONFIRMÉES"
-              value={count('confirme')}
+              label="À VÉRIFIER"
+              value={count('submitted')}
               hint="Reçu à vérifier"
               tone="blue"
               icon={<Receipt size={20} />}
-              active={filter === 'confirme'}
-              onClick={() => toggle('confirme')}
+              active={filter === 'submitted'}
+              onClick={() => toggle('submitted')}
             />
             <StatCard
               index={2}
               label="PAYÉES"
-              value={count('paye')}
+              value={count('approved')}
               hint="Accès activés"
               tone="navy"
               icon={<BadgeCheck size={20} />}
-              active={filter === 'paye'}
-              onClick={() => toggle('paye')}
+              active={filter === 'approved'}
+              onClick={() => toggle('approved')}
             />
           </section>
 
@@ -140,6 +141,8 @@ export default function AdminDashboardPage() {
                   index={i}
                   busy={busyId === e.id}
                   onChange={setStatus}
+                  access={access}
+                  onRevoke={revoke}
                 />
               ))
             )}

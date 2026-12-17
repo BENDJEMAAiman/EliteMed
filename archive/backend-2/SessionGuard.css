@@ -1,0 +1,62 @@
+.session-guard {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(10, 20, 45, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+.session-guard__card {
+  width: 100%;
+  max-width: 420px;
+  padding: 28px 24px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgba(10, 20, 45, 0.35);
+}
+
+.session-guard__card h2 {
+  margin: 0 0 10px;
+  color: var(--ink, #0b1f4b);
+  font-size: 20px;
+}
+
+.session-guard__card p {
+  margin: 0 0 22px;
+  color: var(--muted, #5b6b88);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+.session-guard__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.session-guard__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 10px;
+  background: var(--navy, #0b1f4b);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.session-guard__link {
+  min-height: 44px;
+  padding: 0 8px;
+  border: none;
+  background: none;
+  color: var(--muted, #5b6b88);
+  font: inherit;
+  cursor: pointer;
+}

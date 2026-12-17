@@ -1,75 +1,69 @@
-import type { CSSProperties } from 'react'
-import {
-  STATUS_LABELS,
-  formatDate,
-  formatPrice,
-  receiptText,
-  type Enrollment,
-  type EnrollmentStatus,
-} from '../../lib/enrollments'
-import { BadgeCheck, Check, CloseIcon, Undo } from '../ui/Icons'
+import { useState, type CSSProperties } from 'react'
+import { STATUS_LABELS, PAYMENT_LABELS, formatDate, formatPrice, getReceiptUrl, receiptText,
+  type Enrollment, type Entitlement, type ReviewDecision } from '../../lib/enrollments'
+import { BadgeCheck, CloseIcon } from '../ui/Icons'
 
 interface Props {
   enrollment: Enrollment
+  access: Entitlement[]
   index: number
   busy: boolean
-  onChange: (id: string, status: EnrollmentStatus) => void
+  onChange: (id: string, status: ReviewDecision, note: string, duration?: number | null) => void
+  onRevoke: (orderId: string, entitlementId: string, reason: string) => void
 }
-
-export default function EnrollmentCard({ enrollment: e, index, busy, onChange }: Props) {
-  const reject = () => {
-    if (window.confirm(`Rejeter la demande de ${e.student_name} ?`)) onChange(e.id, 'rejete')
+export default function EnrollmentCard({ enrollment: order, access, index, busy, onChange, onRevoke }: Props) {
+  const [days, setDays] = useState('')
+  const canReview = order.status === 'pending' || order.status === 'submitted'
+  const canApprove = order.status === 'submitted' || (order.status === 'pending' && order.payment_method === 'cash')
+  const name = order.student_name?.trim() || order.user_id || 'Compte supprimé'
+  function review(decision: ReviewDecision) {
+    const reason = window.prompt('Motif de la décision pour ' + name)
+    if (!reason?.trim()) return
+    onChange(order.id, decision, reason.trim(), decision === 'approved' && days ? Number(days) : null)
   }
-
+  async function viewReceipt() {
+    const url = await getReceiptUrl(order)
+    if (url) window.location.assign(url)
+    else window.alert("Impossible d'ouvrir le reçu pour le moment.")
+  }
   return (
-    <article
-      className={`request ${busy ? 'is-busy' : ''}`}
-      style={{ '--i': index } as CSSProperties}
-    >
+    <article className={'request' + (busy ? ' is-busy' : '')} style={{ '--i': index } as CSSProperties}>
       <div className="request__info">
         <div className="request__head">
-          <span className={`status status--${e.status}`}>{STATUS_LABELS[e.status]}</span>
-          <span className="request__ref">{e.ref}</span>
-          <span className="request__date">· {formatDate(e.created_at)}</span>
+          <span className={'status status--' + order.status}>{STATUS_LABELS[order.status]}</span>
+          <span className="request__ref">{order.ref}</span>
+          <span className="request__date">· {formatDate(order.created_at)}</span>
         </div>
-        <h3>
-          {e.course_title} — {e.level_label}
-        </h3>
-        <p>
-          Étudiant : {e.student_name}
-          {e.student_phone && <> · {e.student_phone}</>} · {receiptText(e.receipt_channel)}
-        </p>
+        <h3>{order.course_title}</h3>
+        <p>{name}{order.student_phone && ' · ' + order.student_phone}</p>
+        <p>{order.payment_method && PAYMENT_LABELS[order.payment_method] + ' · '}{receiptText(order.proof_channel)}</p>
+        {order.review_note && <p>Décision · {order.review_note}</p>}
       </div>
-
       <div className="request__side">
-        <span className="request__price">{formatPrice(e.price)}</span>
-
+        <span className="request__price">{formatPrice(order.price)}</span>
         <div className="request__actions">
-          {e.status === 'en_attente' && (
-            <button type="button" className="abtn abtn--outline" disabled={busy} onClick={() => onChange(e.id, 'confirme')}>
-              <Check size={14} /> Confirmer
-            </button>
-          )}
-          {(e.status === 'en_attente' || e.status === 'confirme') && (
-            <>
-              <button type="button" className="abtn abtn--danger" disabled={busy} onClick={reject}>
-                <CloseIcon size={14} /> Rejeter
-              </button>
-              <button type="button" className="abtn abtn--solid" disabled={busy} onClick={() => onChange(e.id, 'paye')}>
-                <BadgeCheck size={15} /> Confirmer paiement
-              </button>
-            </>
-          )}
-          {e.status === 'paye' && (
-            <span className="request__done">
-              <BadgeCheck size={16} /> Accès activé
-            </span>
-          )}
-          {e.status === 'rejete' && (
-            <button type="button" className="abtn abtn--outline" disabled={busy} onClick={() => onChange(e.id, 'en_attente')}>
-              <Undo size={14} /> Remettre en attente
-            </button>
-          )}
+          {order.proof_path && <button type="button" className="abtn abtn--outline" onClick={viewReceipt}>Voir le reçu</button>}
+          {canReview && <button type="button" className="abtn abtn--danger" disabled={busy} onClick={() => review('rejected')}>
+            <CloseIcon size={14} /> Rejeter
+          </button>}
+          {canApprove && <>
+            <label>Durée dérogatoire (jours)
+              <input type="number" min={1} step={1} placeholder="Durée achetée" value={days}
+                onChange={event => setDays(event.target.value)} />
+            </label>
+            <button type="button" className="abtn abtn--solid"
+              disabled={busy || (days !== '' && (!Number.isInteger(Number(days)) || Number(days) < 1))}
+              onClick={() => review('approved')}><BadgeCheck size={15} /> Confirmer le paiement</button>
+          </>}
+          {order.status === 'approved' && order.items.map(line => {
+            const right = access.find(e => e.user_id === order.user_id && e.bundle_id === line.bundle_id)
+            if (!right) return <span key={line.id}>Accès inactif · {line.title}</span>
+            return <button type="button" key={line.id} className="abtn abtn--danger" disabled={busy}
+              onClick={() => {
+                const note = window.prompt('Motif de révocation · ' + line.title)
+                if (note?.trim()) onRevoke(order.id, right.id, note.trim())
+              }}>Révoquer l’accès · {line.title}</button>
+          })}
         </div>
       </div>
     </article>

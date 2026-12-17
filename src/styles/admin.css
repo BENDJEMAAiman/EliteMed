@@ -230,10 +230,10 @@
   font-size: 11px;
   font-weight: 700;
 }
-.status--en_attente { background: var(--yellow-soft); color: #5c4a00; }
-.status--confirme { background: var(--blue-tint); color: var(--navy); }
-.status--paye { background: #d9f2e1; color: #176b37; }
-.status--rejete { background: #fde4e4; color: #b42318; }
+.status--pending { background: var(--yellow-soft); color: #5c4a00; }
+.status--submitted { background: var(--blue-tint); color: var(--navy); }
+.status--approved { background: #d9f2e1; color: #176b37; }
+.status--expired, .status--rejected { background: #fde4e4; color: #b42318; }
 
 .abtn {
   display: inline-flex;
