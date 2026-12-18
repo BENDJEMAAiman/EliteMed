@@ -5,13 +5,16 @@ import './index.css'
 import './styles/tokens.css'
 import App from './App.tsx'
 import { AuthProvider } from './context/AuthProvider.tsx'
+import { LangProvider } from './i18n/LangProvider.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </BrowserRouter>
+    <LangProvider>
+      <BrowserRouter>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </BrowserRouter>
+    </LangProvider>
   </StrictMode>,
 )

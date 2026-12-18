@@ -121,6 +121,29 @@
   animation: rise 0.8s var(--ease) 0.75s forwards;
 }
 
+/* Recherche rapide : faculté + année */
+.hero__finder {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px;
+  max-width: 640px; padding: 14px; border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18);
+  opacity: 0; animation: rise 0.8s var(--ease) 0.75s forwards;
+}
+.hero__finder label { display: flex; flex-direction: column; gap: 6px; flex: 1 1 170px; color: var(--blue-tint); font-size: 13px; font-weight: 600; }
+.hero__finder select {
+  height: 48px; padding: 0 14px; border-radius: 10px; border: 0;
+  background: #fff; color: var(--ink); font: inherit; font-size: 15px; font-weight: 500;
+}
+.hero__finder .btn { flex: 1 1 170px; justify-content: center; height: 48px; }
+.hero__all { display: inline-block; margin-top: 14px; color: var(--blue-tint); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.hero__all:hover { color: #fff; }
+
+/* Bandeau de chiffres */
+.stats-strip { background: #fff; border-bottom: 1px solid var(--chip); }
+.stats-strip__list { list-style: none; margin: 0 auto; padding: 22px 24px; display: flex; flex-wrap: wrap; justify-content: space-around; gap: 16px 40px; }
+.stats-strip__list li { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.stats-strip__list strong { color: var(--navy); font-size: 28px; font-weight: 800; line-height: 1.1; }
+.stats-strip__list span { color: var(--muted); font-size: 14px; }
+
 /* Carte (statique) */
 .algeria-map {
   display: block;
@@ -314,6 +337,12 @@
   font-size: 15px;
   font-style: italic;
   line-height: 1.7;
+}
+.testimonial__who { display: flex; align-items: center; gap: 12px; margin-top: auto; }
+.testimonial__who > div { display: flex; flex-direction: column; min-width: 0; }
+.testimonial__avatar {
+  display: inline-grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--navy); color: var(--yellow); font-weight: 800; font-size: 15px;
 }
 .testimonial strong { color: var(--ink); font-size: 18px; font-weight: 600; }
 .testimonial span { color: var(--muted); font-size: 15px; }

@@ -1,0 +1,18 @@
+.empty-state {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 40px 20px; max-width: 460px; margin: 8px auto;
+}
+.empty-state__sticker {
+  width: 156px; height: 156px; border-radius: 50%; background: #fff;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 6px #fff, 0 0 0 7px var(--blue-tint, #dbe6fd), 0 10px 24px rgba(8, 51, 107, .14);
+  animation: empty-pop .5s var(--ease, ease) both;
+}
+.empty-state__title { margin: 26px 0 8px; font-size: 19px; font-weight: 700; color: var(--navy, #08336b); }
+.empty-state__text { margin: 0; font-size: 14.5px; line-height: 1.55; color: #4a5875; }
+.empty-state__action { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.empty-state--compact { padding: 22px 12px; }
+.empty-state--compact .empty-state__sticker { width: 112px; height: 112px; }
+.empty-state--compact .empty-state__title { margin-top: 18px; font-size: 16px; }
+@keyframes empty-pop { from { transform: scale(.85) rotate(-6deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .empty-state__sticker { animation: none; } }

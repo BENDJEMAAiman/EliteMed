@@ -9,7 +9,9 @@ import {
   fetchProfileNames,
   fetchStudioStats,
   fetchUsersOverview,
+  fetchSharingSignals,
   type AuditEntry,
+  type SharingSignal,
   type StudioStats,
   type UserOverview,
 } from '../lib/admin'
@@ -17,8 +19,12 @@ import '../styles/home.css'
 import '../styles/formations.css'
 import '../styles/admin.css'
 import './AdminStudioPage.css'
+import '../styles/pages.css'
+import AdminNav from '../components/admin/AdminNav'
+import InvitesPanel from '../components/admin/InvitesPanel'
+import { useT } from '../i18n/useT'
 
-const statusLabel = (s: unknown) =>
+const statusLabel = (s: unknown): string =>
   typeof s === 'string' && s in STATUS_LABELS ? STATUS_LABELS[s as EnrollmentStatus] : String(s ?? '')
 
 /** Phrase lisible pour une ligne du journal d'audit. */
@@ -42,22 +48,26 @@ function describeAudit(a: AuditEntry): string {
 }
 
 export default function AdminStudioPage() {
+  const t = useT()
   const [stats, setStats] = useState<StudioStats | null>(null)
   const [users, setUsers] = useState<UserOverview[]>([])
   const [audit, setAudit] = useState<AuditEntry[]>([])
   const [names, setNames] = useState<Record<string, string>>({})
+  const [sharing, setSharing] = useState<SharingSignal[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    document.title = 'Studio — EliteMed'
-  }, [])
+    document.title = t('Studio') + ' — EliteMed'
+  }, [t])
 
   useEffect(() => {
     let active = true
     ;(async () => {
-      const [s, u, a] = await Promise.all([fetchStudioStats(), fetchUsersOverview(), fetchAuditLog(8)])
+      const [s, u, a, sh] = await Promise.all([fetchStudioStats(), fetchUsersOverview(), fetchAuditLog(8), fetchSharingSignals()])
       if (!active) return
+      // Le signal de partage est facultatif : son échec ne masque pas le reste du studio.
+      setSharing(sh.data)
 
       const failure = s.error ?? u.error ?? a.error
       setError(failure?.message ?? '')
@@ -85,76 +95,77 @@ export default function AdminStudioPage() {
         <div className="container">
           <header className="admin__head">
             <h1>
-              Studio EliteMed <span className="admin__badge">Administration</span>
+              {t('Studio EliteMed')} <span className="admin__badge">{t('Administration')}</span>
             </h1>
-            <p>Vue d’ensemble de l’activité, accès rapides et suivi des comptes.</p>
+            <p>{t('Vue d’ensemble de l’activité, accès rapides et suivi des comptes.')}</p>
           </header>
+          <AdminNav />
 
           {error && (
             <p className="admin__error" role="alert">
-              {error}
+              {t('Une erreur est survenue. Réessayez dans un instant.')}
             </p>
           )}
 
           {/* Raccourcis */}
-          <section className="studio__shortcuts" aria-label="Raccourcis">
+          <section className="studio__shortcuts" aria-label={t('Raccourcis')}>
             <Link to="/admin/catalogue" className="studio-shortcut">
               <Receipt size={20} />
               <span>
-                <strong>Gérer le catalogue</strong>
-                <small>Prix, niveaux et visibilité des formations</small>
+                <strong>{t('Gérer le catalogue')}</strong>
+                <small>{t('Prix, niveaux et visibilité des formations')}</small>
               </span>
             </Link>
             <Link to="/admin/inscriptions" className="studio-shortcut studio-shortcut--primary">
               <Clock size={20} />
               <span>
-                <strong>{stats ? stats.pending : '—'} demande(s) à traiter</strong>
-                <small>Ouvrir la file d’inscriptions</small>
+                <strong>{t('{n} demande(s) à traiter', { n: stats ? stats.pending : '—' })}</strong>
+                <small>{t('Ouvrir la file d’inscriptions')}</small>
               </span>
             </Link>
             <Link to="/admin/inscriptions" className="studio-shortcut">
               <Receipt size={20} />
               <span>
-                <strong>{stats ? stats.confirmed : '—'} reçu(s) à vérifier</strong>
-                <small>Confirmer les paiements</small>
+                <strong>{t('{n} reçu(s) à vérifier', { n: stats ? stats.confirmed : '—' })}</strong>
+                <small>{t('Confirmer les paiements')}</small>
               </span>
             </Link>
             <Link to="/" className="studio-shortcut">
               <BadgeCheck size={20} />
               <span>
-                <strong>Voir le site public</strong>
-                <small>Tel que les étudiants le voient</small>
+                <strong>{t('Voir le site public')}</strong>
+                <small>{t('Tel que les étudiants le voient')}</small>
               </span>
             </Link>
           </section>
 
           {/* Compteurs */}
-          <section className="studio__tiles" aria-label="Chiffres clés">
+          <section className="studio__tiles" aria-label={t('Chiffres clés')}>
             <div className="studio-tile">
-              <span>Chiffre d’affaires</span>
+              <span>{t('Chiffre d’affaires')}</span>
               <strong>{stats ? formatPrice(stats.revenue_total) : '—'}</strong>
-              <small>{stats ? `${formatPrice(stats.revenue_30d)} sur 30 jours` : ''}</small>
+              <small>{stats ? t('{amount} sur 30 jours', { amount: formatPrice(stats.revenue_30d) }) : ''}</small>
             </div>
             <div className="studio-tile">
-              <span>Inscriptions payées</span>
+              <span>{t('Inscriptions payées')}</span>
               <strong>{stats ? stats.paid : '—'}</strong>
-              <small>{stats ? `${stats.rejected} rejetée(s)` : ''}</small>
+              <small>{stats ? t('{n} rejetée(s)', { n: stats.rejected }) : ''}</small>
             </div>
             <div className="studio-tile">
-              <span>Étudiants inscrits</span>
+              <span>{t('Étudiants inscrits')}</span>
               <strong>{stats ? stats.students : '—'}</strong>
-              <small>{stats ? `+${stats.new_students_7d} cette semaine` : ''}</small>
+              <small>{stats ? t('+{n} cette semaine', { n: stats.new_students_7d }) : ''}</small>
             </div>
           </section>
 
           <div className="studio__cols">
             {/* Top formations */}
-            <section className="studio-card" aria-label="Formations les plus achetées">
-              <h2>Formations les plus achetées</h2>
+            <section className="studio-card" aria-label={t('Formations les plus achetées')}>
+              <h2>{t('Formations les plus achetées')}</h2>
               {loading ? (
-                <p className="studio-empty">Chargement…</p>
+                <p className="studio-empty">{t('Chargement…')}</p>
               ) : !stats || stats.top_courses.length === 0 ? (
-                <p className="studio-empty">Aucune inscription payée pour le moment.</p>
+                <p className="studio-empty">{t('Aucune inscription payée pour le moment.')}</p>
               ) : (
                 <ul className="studio-bars">
                   {stats.top_courses.map((c) => (
@@ -176,22 +187,22 @@ export default function AdminStudioPage() {
             </section>
 
             {/* Journal d'audit */}
-            <section className="studio-card" aria-label="Activité récente">
-              <h2>Activité récente</h2>
+            <section className="studio-card" aria-label={t('Activité récente')}>
+              <h2>{t('Activité récente')}</h2>
               {loading ? (
-                <p className="studio-empty">Chargement…</p>
+                <p className="studio-empty">{t('Chargement…')}</p>
               ) : audit.length === 0 ? (
-                <p className="studio-empty">Aucune action enregistrée pour le moment.</p>
+                <p className="studio-empty">{t('Aucune action enregistrée pour le moment.')}</p>
               ) : (
                 <ul className="studio-feed">
                   {audit.map((a) => (
                     <li key={a.id}>
-                      <span className="studio-feed__what">{describeAudit(a)}</span>
+                      <span className="studio-feed__what">{t(describeAudit(a))}</span>
                       <span className="studio-feed__meta">
-                        {a.actor_id ? (names[a.actor_id] ?? 'Utilisateur') : 'Système'} ·{' '}
+                        {a.actor_id ? (names[a.actor_id] ?? t('Utilisateur')) : t('Système')} ·{' '}
                         {formatDate(a.created_at)}
                       </span>
-                      {a.reason && <span className="studio-feed__reason">Motif : {a.reason}</span>}
+                      {a.reason && <span className="studio-feed__reason">{t('Motif')} : {a.reason}</span>}
                     </li>
                   ))}
                 </ul>
@@ -199,27 +210,51 @@ export default function AdminStudioPage() {
             </section>
           </div>
 
-          {/* Étudiants */}
-          <section className="studio-card" aria-label="Étudiants">
-            <h2>Étudiants</h2>
-            {loading ? (
-              <p className="studio-empty">Chargement…</p>
-            ) : users.length === 0 ? (
-              <p className="studio-empty">Aucun compte.</p>
-            ) : (
+          {/* Partage de compte */}
+          {sharing.length > 0 && (
+            <section className="studio-card" aria-label={t('Comptes possiblement partagés')}>
+              <h2>{t('Comptes possiblement partagés (30 jours)')}</h2>
+              <p className="studio-empty" style={{ marginBottom: 12 }}>
+                {t('Plusieurs sessions actives ou adresses IP. Seules les connexions les plus récentes ouvrent les supports. Contactez l’étudiant ou suspendez le compte depuis l’onglet Comptes.')}
+              </p>
               <ul className="studio-users">
-                {users.map((u) => (
+                {sharing.map((u) => (
                   <li key={u.user_id}>
                     <div className="studio-users__who">
-                      <strong>{u.full_name || 'Sans nom'}</strong>
+                      <strong>{u.full_name || t('Sans nom')}</strong>
+                      <small>{u.email}</small>
+                    </div>
+                    <div className="studio-users__nums">
+                      <span>{t('{n} session(s) active(s) · {ip} IP', { n: u.live_sessions, ip: u.distinct_ips })}</span>
+                      <span>{t('{n} fichier(s) ouvert(s)', { n: u.opens_in_period })}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {/* Étudiants */}
+          <section className="studio-card" aria-label={t('Étudiants')}>
+            <h2>{t('Étudiants récents')} <Link to="/admin/comptes" style={{ fontSize: 14, fontWeight: 600 }}>{t('Tout voir')}</Link></h2>
+            {loading ? (
+              <p className="studio-empty">{t('Chargement…')}</p>
+            ) : users.length === 0 ? (
+              <p className="studio-empty">{t('Aucun compte.')}</p>
+            ) : (
+              <ul className="studio-users">
+                {users.slice(0, 10).map((u) => (
+                  <li key={u.user_id}>
+                    <div className="studio-users__who">
+                      <strong>{u.full_name || t('Sans nom')}</strong>
                       <small>{u.email}</small>
                     </div>
                     <div className="studio-users__nums">
                       <span>
-                        {u.paid_enrollments}/{u.total_enrollments} payée(s)
+                        {t('{p}/{n} payée(s)', { p: u.paid_enrollments, n: u.total_enrollments })}
                       </span>
                       <span>
-                        {u.last_sign_in_at ? `Vu le ${formatDate(u.last_sign_in_at)}` : 'Jamais connecté'}
+                        {u.last_sign_in_at ? t('Vu le {date}', { date: formatDate(u.last_sign_in_at) }) : t('Jamais connecté')}
                       </span>
                     </div>
                   </li>
@@ -227,6 +262,7 @@ export default function AdminStudioPage() {
               </ul>
             )}
           </section>
+          <InvitesPanel />
         </div>
       </main>
       <Footer />

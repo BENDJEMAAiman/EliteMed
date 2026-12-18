@@ -245,3 +245,28 @@
   .student-dash__head h1 { font-size: 26px; }
   .student-dash__card { flex-direction: column; align-items: flex-start; }
 }
+
+/* Reprendre la lecture */
+.resume-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+  margin-bottom: 28px; padding: 22px 26px; border-radius: var(--radius);
+  background: linear-gradient(120deg, var(--navy), #1d3f8f); color: #fff;
+}
+.resume-card small { color: var(--yellow); font-weight: 700; font-size: 12.5px; letter-spacing: 0.04em; text-transform: uppercase; }
+.resume-card h2 { margin: 6px 0 4px; font-size: 20px; color: #fff; }
+.resume-card p { margin: 0; color: rgba(255, 255, 255, 0.78); font-size: 14px; }
+.resume-card > div { min-width: 0; flex: 1 1 260px; }
+
+/* Bibliothèque : progression et échéance */
+.library-card__info { min-width: 0; flex: 1 1 auto; }
+.library-card__expiry { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.library-card__expiry.is-ending { color: #b45309; font-weight: 600; }
+.library-card__expiry a { color: inherit; text-decoration: underline; }
+.library-card__progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; max-width: 420px; }
+.library-card__progress small { color: var(--muted); white-space: nowrap; font-size: 12.5px; }
+.library-card__track { flex: 1; height: 8px; border-radius: 999px; background: var(--chip); overflow: hidden; }
+.library-card__track span { display: block; height: 100%; border-radius: inherit; background: var(--blue); }
+@media (max-width: 640px) {
+  .library-card__progress { width: 100%; }
+  .resume-card .b { width: 100%; justify-content: center; }
+}

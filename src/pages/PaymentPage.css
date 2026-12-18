@@ -342,3 +342,66 @@
   .payment-card__btn { min-height: 46px; }
   .payment-side__upload input[type='file'] { font-size: 16px; }
 }
+
+/* Boutons « J'ai envoyé le reçu… » : texte lisible (fond clair, texte foncé) */
+.payment-side__actions button.payment-side__btn {
+  border: 1.5px solid var(--navy);
+  background: #fff;
+  color: var(--navy);
+  font-family: inherit;
+  cursor: pointer;
+}
+.payment-side__actions button.payment-side__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+.payment-side__upload + p {
+  margin: 16px 0 14px;
+}
+.payment-page__head {
+  margin-bottom: 20px;
+}
+.payment-side__upload input[type='file'] {
+  padding: 10px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+/* Étapes du paiement */
+.pay-steps { list-style: none; display: flex; gap: 0; margin: 0 0 24px; padding: 0; counter-reset: s; }
+.pay-steps__step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; text-align: center; color: var(--muted); font-size: 13.5px; font-weight: 600; }
+.pay-steps__step::before { content: ''; position: absolute; top: 15px; inset-inline-start: -50%; width: 100%; height: 3px; background: var(--chip); z-index: 0; }
+.pay-steps__step:first-child::before { display: none; }
+.pay-steps__step.is-done::before, .pay-steps__step.is-current::before { background: var(--blue); }
+.pay-steps__dot { position: relative; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #fff; border: 2px solid var(--chip); color: var(--muted); font-size: 14px; }
+.pay-steps__step.is-done .pay-steps__dot { background: var(--blue); border-color: var(--blue); color: #fff; }
+.pay-steps__step.is-current .pay-steps__dot { border-color: var(--blue); color: var(--blue); box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15); }
+.pay-steps__step.is-current, .pay-steps__step.is-done { color: var(--ink); }
+
+/* Copier les coordonnées */
+.payment-side__copy { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.payment-side__copy strong { overflow-wrap: anywhere; }
+.payment-side__copy button {
+  flex-shrink: 0; padding: 3px 9px; border: 1px solid var(--border); border-radius: 6px;
+  background: #fff; color: var(--navy); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.payment-side__copy button:hover { border-color: var(--blue); color: var(--blue); }
+
+/* Reçu : photo ou fichier, avec aperçu */
+.payment-side__pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.payment-side__pick .payment-side__btn { cursor: pointer; justify-content: center; }
+.payment-side__pick .payment-side__btn:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
+.payment-side__preview { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px dashed var(--border); border-radius: 10px; font-size: 13px; min-width: 0; }
+.payment-side__preview img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; }
+.payment-side__preview > span:not(.payment-side__pdf) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.payment-side__pdf { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 6px; background: #fdecec; color: #b42318; font-weight: 800; font-size: 13px; }
+@media (max-width: 480px) { .payment-side__pick { grid-template-columns: 1fr; } }
+.payment-side__pick { position: relative; }
+.payment-side__pick input[type='file'] {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; border: 0;
+  overflow: hidden; clip: rect(0, 0, 0, 0); opacity: 0;
+}
+.payment-side__pick .payment-side__btn { background: #fff; color: var(--navy); border: 1.5px solid var(--navy); }
+.payment-side__pick .payment-side__btn:hover { background: var(--surface); }

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import '../../pages/AuthPage.css'
+import { useT } from '../../i18n/useT'
 
 const factorName = 'EliteMed Studio'
 
@@ -15,6 +16,7 @@ type Check = {
 }
 
 export default function AdminMfaGate({ token, children }: { token: string; children: ReactNode }) {
+  const t = useT()
   const [check, setCheck] = useState<Check | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [selected, setSelected] = useState('')
@@ -46,7 +48,7 @@ export default function AdminMfaGate({ token, children }: { token: string; child
     return () => { active = false }
   }, [token, attempt])
 
-  if (check?.token !== token) return <p className="route-loading" role="status">Vérification de la session…</p>
+  if (check?.token !== token) return <p className="route-loading" role="status">{t('Vérification de la session…')}</p>
   if (check.verified) return <>{children}</>
 
   const factors = check.factors ?? []
@@ -95,34 +97,34 @@ export default function AdminMfaGate({ token, children }: { token: string; child
   return (
     <main className="auth-page">
       <div className="auth-panel"><div className="auth-card">
-        <h1>Vérification administrateur</h1>
+        <h1>{t('Vérification administrateur')}</h1>
         {check.error ? <>
           <p className="error-message" role="alert">{check.error}</p>
-          <button className="primary-button" onClick={() => setAttempt(n => n + 1)}>Réessayer</button>
+          <button className="primary-button" onClick={() => setAttempt(n => n + 1)}>{t('Réessayer')}</button>
         </> : factorId ? <form onSubmit={verify}>
           {enrollment && <>
-            <p>Scannez ce QR code dans votre application d’authentification.</p>
-            <img src={enrollment.qr} width="180" height="180" alt="QR code de configuration TOTP" />
-            <details><summary>Saisir la clé manuellement</summary><code>{enrollment.secret}</code></details>
+            <p>{t('Scannez ce QR code dans votre application d’authentification.')}</p>
+            <img src={enrollment.qr} width="180" height="180" alt={t('QR code de configuration TOTP')} />
+            <details><summary>{t('Saisir la clé manuellement')}</summary><code>{enrollment.secret}</code></details>
           </>}
           {factors.length > 1 && <>
-            <label htmlFor="admin-factor">Application d’authentification</label>
+            <label htmlFor="admin-factor">{t('Application d’authentification')}</label>
             <select id="admin-factor" value={factorId} onChange={e => setSelected(e.target.value)}>
               {factors.map((f, i) => <option key={f.id} value={f.id}>{f.friendly_name || `Application ${i + 1}`}</option>)}
             </select>
           </>}
-          <label htmlFor="admin-code">Code à six chiffres</label>
+          <label htmlFor="admin-code">{t('Code à six chiffres')}</label>
           <input id="admin-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}"
             maxLength={6} required value={code} onChange={e => setCode(e.target.value)} />
-          <button className="primary-button" disabled={busy || code.length !== 6}>Vérifier</button>
+          <button className="primary-button" disabled={busy || code.length !== 6}>{t('Vérifier')}</button>
         </form> : <>
-          <p className="subtitle">Associez une application d’authentification pour accéder au studio.</p>
+          <p className="subtitle">{t('Associez une application d’authentification pour accéder au studio.')}</p>
           <button className="primary-button" onClick={enroll} disabled={busy}>
-            {check.unfinished ? 'Remplacer la configuration en attente' : 'Configurer mon application'}
+            {check.unfinished ? t('Remplacer la configuration en attente') : t('Configurer mon application')}
           </button>
         </>}
-        {error && <p className="error-message" role="alert">{error}</p>}
-        <p className="bottom-text"><Link to="/">Retour à l’accueil</Link></p>
+        {error && <p className="error-message" role="alert">{t(error)}</p>}
+        <p className="bottom-text"><Link to="/">{t('Retour à l’accueil')}</Link></p>
       </div></div>
       <div className="auth-blue-panel" />
     </main>

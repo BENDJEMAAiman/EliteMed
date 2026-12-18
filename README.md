@@ -6,11 +6,12 @@ The project is built with **React + TypeScript + Vite** on the frontend and **Su
 
 ## Current Features
 
-- Email / password login
-- Student account creation (full name, email, phone number, password confirmation)
-- Password reset by email
-- Google sign-in (OAuth through Supabase)
-- Responsive authentication page (French interface)
+- Email / password and Google sign-in, signup with email confirmation, password reset, "stay signed in"
+- Public catalogue by faculty (Médecine, Pharmacie, Médecine dentaire) and course detail pages
+- Orders with manual payment (CCP, BaridiMob, cash) and receipt upload or WhatsApp/Telegram declaration
+- Admin studio (TOTP required): payment review, access grants/revocations, catalogue, audit log, sharing signals
+- Paid files served through a ticketed Edge Function that re-checks access and watermarks every PDF page
+- Concurrent-session limit, opening rate limit and short-lived document links (see `docs/SECURITY-ALTERNATIVES.md`)
 
 ## Tech Stack
 
@@ -53,17 +54,10 @@ npm install
 
 ### 3. Configure environment variables
 
-Create a file named `.env` (or `.env.local`) at the root of the project:
+Copy `.env.example` to `.env` and fill it in. The Supabase values are in the dashboard under
+**Project Settings → API**; the `VITE_PAYMENT_*` values are the payment details shown to students.
 
-```env
-VITE_SUPABASE_URL=https://your-project-id.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
-VITE_TURNSTILE_SITE_KEY=your-public-turnstile-site-key
-```
-
-You can find both values in your Supabase dashboard under **Project Settings → API**.
-
-> Never commit this file. `*.local` files are already ignored by Git; if you use `.env`, add it to `.gitignore`.
+> `.env` is ignored by Git. Only `VITE_*` values reach the browser: never put a service_role key or any secret there.
 
 ### 4. Configure Supabase Auth
 
@@ -90,6 +84,8 @@ Then open http://localhost:5173 in your browser.
 | ----------------- | ------------------------------------------------------ |
 | `npm run dev`     | Start the Vite development server with hot reload      |
 | `npm run build`   | Type-check with TypeScript and build for production    |
+| `npm run typecheck` | Type-check only                                      |
+| `npm run check`   | Lint, type-check and build (run before deploying)      |
 | `npm run preview` | Preview the production build locally                   |
 | `npm run lint`    | Run ESLint on the project                              |
 
@@ -102,31 +98,40 @@ npm run preview
 
 The optimized files are generated in the `dist/` folder.
 
+## Deployment
+
+See [docs/HOSTING.md](docs/HOSTING.md) for Supabase setup, environment variables and ready-made
+configuration for Vercel (`vercel.json`), Netlify (`netlify.toml`, `public/_redirects`, `public/_headers`)
+and Cloudflare Pages. Security choices are explained in [docs/SECURITY-ALTERNATIVES.md](docs/SECURITY-ALTERNATIVES.md).
+
 ## Project Structure
 
 ```
 elitemed/
-├── public/                 # Static files (favicon, icons)
+├── public/                 # Static files, _headers and _redirects for static hosts
 ├── src/
 │   ├── assets/             # Logo and illustrations (SVG)
-│   ├── lib/
-│   │   └── supabase.ts     # Supabase client setup
-│   ├── App.tsx             # Login / Signup / Forgot password pages
-│   ├── App.css             # Authentication page styles
-│   ├── index.css           # Global styles
+│   ├── components/         # Layout, auth (admin MFA, Turnstile), admin and catalogue components
+│   ├── context/, hooks/    # Auth provider and data hooks
+│   ├── data/               # Editorial catalogue data, contact and payment details
+│   ├── lib/                # Supabase client, API calls, validation
+│   ├── pages/              # One file per route (admin pages are loaded on demand)
+│   ├── styles/             # Shared styles and design tokens
+│   ├── App.tsx             # Routes
 │   └── main.tsx            # Application entry point
-├── index.html
-├── package.json
-├── tsconfig.json
-├── tsconfig.app.json
-├── tsconfig.node.json
-├── eslint.config.js
-└── vite.config.ts
+├── supabase/
+│   ├── migrations/         # Database schema, policies and functions (apply in order)
+│   ├── functions/          # Edge Functions: get-asset (file delivery), notify (emails)
+│   └── tests/database/     # SQL test suites
+├── docs/                   # SRS, design, hosting and security notes
+├── archive/                # Earlier device-lock prototype, kept for reference (not built)
+├── vercel.json, netlify.toml
+└── .env.example
 ```
 
 ## Troubleshooting
 
-- **Blank page or `supabaseUrl is required` error**: your `.env` file is missing or the variable names are wrong. Variables must start with `VITE_`, and you must restart `npm run dev` after editing the file.
+- **Blank page or `Configuration manquante` error**: your `.env` file is missing or the variable names are wrong. Variables must start with `VITE_`, and you must restart `npm run dev` after editing the file.
 - **Google sign-in redirects to the wrong page**: check the Redirect URLs in Supabase Authentication settings.
 - **`npm install` or `npm run dev` fails with an engine error**: upgrade Node.js to version 22.12 or newer.
 - **No confirmation email received**: check your spam folder, or review the email settings in Supabase.

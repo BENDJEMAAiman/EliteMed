@@ -287,3 +287,30 @@
     max-width: 360px;
   }
 }
+
+/* Espace entre le dernier champ (ou la vérification Turnstile) et le bouton d'envoi */
+.auth-card form > .primary-button {
+  margin-top: 20px;
+}
+.auth-card form > .form-options + .primary-button,
+.auth-card form > .form-options ~ div + .primary-button {
+  margin-top: 0;
+}
+.auth-card form > div:has(> div:empty) {
+  margin-top: 0;
+}
+.auth-card form > div:not(.password-field):not(.form-options):not(:empty) {
+  margin-top: 14px;
+}
+.form-options {
+  margin-bottom: 14px;
+}
+.auth-card select {
+  width: 100%;
+  height: 42px;
+  border: 1px solid #e2e4eb;
+  border-radius: 7px;
+  padding: 0 10px;
+  background: #fff;
+  font-size: 13px;
+}

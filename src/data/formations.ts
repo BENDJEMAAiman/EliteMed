@@ -48,16 +48,16 @@ export interface Faculty {
 
 /** Textes de l'interface (conformes au Figma) — à traduire ici si besoin. */
 export const LABELS = {
-  filterTitle: 'Search and Filter',
-  all: 'ALL',
-  level: 'LEVEL',
-  allLevels: 'All levels',
+  filterTitle: 'Rechercher et filtrer',
+  all: 'Toutes',
+  level: 'Niveau',
+  allLevels: 'Tous les niveaux',
   levels: {
-    fundamentals: 'Fundamentals',
-    clinical: 'Clinical',
-    residency: 'Residency',
+    fundamentals: 'Sciences fondamentales',
+    clinical: 'Clinique',
+    residency: 'Résidanat',
   } satisfies Record<CourseLevel, string>,
-  empty: 'No courses match your search.',
+  empty: 'Aucune formation ne correspond à votre recherche.',
   openCourse: 'Accéder aux cours',
   openProgram: 'Voir le programme',
 }
@@ -69,17 +69,21 @@ export const LEVEL_BADGES: Record<CourseLevel, string> = {
 }
 
 /** Coordonnées de paiement EliteMed (BaridiMob / CCP). */
+/**
+ * Coordonnées de paiement affichées aux étudiants. Elles se configurent au build
+ * (VITE_PAYMENT_*) : les valeurs par défaut ne sont que des exemples de démonstration.
+ */
+const env = import.meta.env
 export const PAYMENT_INFO = {
-  rip: '00799999 0012345678 90',
-  ccp: '0012345678 Clé 90',
-  holder: 'EliteMed Algérie',
-  whatsappPhone: '213549312699',
-  telegramHandle: 'elitemed_dz',
+  rip: env.VITE_PAYMENT_RIP || '00799999 0012345678 90',
+  ccp: env.VITE_PAYMENT_CCP || '0012345678 Clé 90',
+  holder: env.VITE_PAYMENT_HOLDER || 'EliteMed Algérie',
+  whatsappPhone: (env.VITE_PAYMENT_WHATSAPP || '213549312699').replace(/\D/g, ''),
+  telegramHandle: (env.VITE_PAYMENT_TELEGRAM || 'elitemed_dz').replace(/[^A-Za-z0-9_]/g, ''),
 }
 
 export function yearName(n: number) {
-  const suffix = n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'
-  return `${n}${suffix} Year`
+  return n === 1 ? '1ère année' : `${n}ème année`
 }
 
 const SELECTIVE = 'Haute sélectivité'
@@ -88,7 +92,7 @@ const MEDECINE: Faculty = {
   key: 'medecine',
   name: 'Médecine',
   yearCount: 7,
-  searchPlaceholder: 'Search for a module or course...',
+  searchPlaceholder: 'Rechercher un module ou un cours…',
   courses: [
     {
       id: 'anatomie-osteologie',
@@ -201,7 +205,7 @@ const PHARMACIE: Faculty = {
   key: 'pharmacie',
   name: 'Pharmacie',
   yearCount: 6,
-  searchPlaceholder: 'Search for a pharmacy module or course...',
+  searchPlaceholder: 'Rechercher un module ou un cours…',
   courses: [
     {
       id: 'chimie-biologie',
@@ -272,7 +276,7 @@ const DENTAIRE: Faculty = {
   key: 'medecine-dentaire',
   name: 'Médecine Dentaire',
   yearCount: 6,
-  searchPlaceholder: 'Search for a dental module or course...',
+  searchPlaceholder: 'Rechercher un module ou un cours…',
   courses: [
     {
       id: 'anatomie-dentaire',

@@ -1,20 +1,21 @@
 import { FEATURES } from '../../data/home'
 import Reveal from '../ui/Reveal'
 import { Award, Headset, Users } from '../ui/Icons'
+import { useT } from '../../i18n/useT'
 
 const ICONS = { users: Users, headset: Headset, award: Award }
 
 export default function Features() {
+  const t = useT()
   return (
     <section className="features">
       <div className="container features__inner">
         <Reveal variant="left" className="features__intro">
           <h2 className="section-title section-title--xl">
-            Une expérience d'apprentissage complète conçue pour votre succès
+            {t('Une expérience d\'apprentissage complète conçue pour votre succès')}
           </h2>
           <p>
-            Chez EliteMed, vous n'apprenez pas simplement vos cours de médecine, vous
-            maîtrisez la clinique et les concours grâce à des méthodes immersives.
+            {t('Chez EliteMed, vous n\'apprenez pas simplement vos cours de médecine, vous maîtrisez la clinique et les concours grâce à des méthodes immersives.')}
           </p>
         </Reveal>
 
@@ -26,8 +27,8 @@ export default function Features() {
                 <span className="feature__icon">
                   <Icon size={22} />
                 </span>
-                <h3>{title}</h3>
-                <p>{text}</p>
+                <h3>{t(title)}</h3>
+                <p>{t(text)}</p>
               </Reveal>
             )
           })}

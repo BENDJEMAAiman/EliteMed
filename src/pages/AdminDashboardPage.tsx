@@ -9,6 +9,11 @@ import { STATUS_LABELS, type EnrollmentStatus } from '../lib/enrollments'
 import '../styles/home.css'
 import '../styles/formations.css'
 import '../styles/admin.css'
+import AdminNav from '../components/admin/AdminNav'
+import EmptyState from '../components/ui/EmptyState'
+import { useT } from '../i18n/useT'
+import { dbErrorMessage } from '../lib/errors'
+import '../styles/pages.css'
 
 type Filter = 'all' | EnrollmentStatus
 
@@ -25,13 +30,14 @@ const normalize = (s: string) =>
   s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 export default function AdminDashboardPage() {
+  const t = useT()
   const { items, loading, error, busyId, setStatus, access, revoke } = useEnrollments()
   const [filter, setFilter] = useState<Filter>('submitted')
   const [query, setQuery] = useState('')
 
   useEffect(() => {
-    document.title = 'Gestion des inscriptions — EliteMed'
-  }, [])
+    document.title = t('Gestion des inscriptions') + ' — EliteMed'
+  }, [t])
 
   const count = (s: EnrollmentStatus) => items.filter((e) => e.status === s).length
 
@@ -40,7 +46,7 @@ export default function AdminDashboardPage() {
     return items.filter((e) => {
       if (filter !== 'all' && e.status !== filter) return false
       if (!q) return true
-      return normalize(`${e.student_name} ${e.ref} ${e.course_title} ${e.student_phone ?? ''}`).includes(q)
+      return normalize(`${e.student_name ?? ''} ${e.ref} ${e.course_title} ${e.student_phone ?? ''}`).includes(q)
     })
   }, [items, filter, query])
 
@@ -53,20 +59,20 @@ export default function AdminDashboardPage() {
         <div className="container">
           <header className="admin__head">
             <h1>
-              Gestion des inscriptions <span className="admin__badge">Administration</span>
+              {t('Gestion des inscriptions')} <span className="admin__badge">{t('Administration')}</span>
             </h1>
             <p>
-              Validez ou rejetez les demandes en attente et confirmez le paiement après
-              vérification manuelle du reçu WhatsApp ou Telegram.
+              {t('Validez ou rejetez les demandes en attente et confirmez le paiement après vérification manuelle du reçu.')}
             </p>
           </header>
+          <AdminNav />
 
-          <section className="admin__stats" aria-label="Statistiques">
+          <section className="admin__stats" aria-label={t('Statistiques')}>
             <StatCard
               index={0}
-              label="EN ATTENTE"
+              label={t('EN ATTENTE')}
               value={count('pending')}
-              hint="Demandes à traiter"
+              hint={t('Demandes à traiter')}
               tone="yellow"
               icon={<Clock size={20} />}
               active={filter === 'pending'}
@@ -74,9 +80,9 @@ export default function AdminDashboardPage() {
             />
             <StatCard
               index={1}
-              label="À VÉRIFIER"
+              label={t('À VÉRIFIER')}
               value={count('submitted')}
-              hint="Reçu à vérifier"
+              hint={t('Reçu à vérifier')}
               tone="blue"
               icon={<Receipt size={20} />}
               active={filter === 'submitted'}
@@ -84,9 +90,9 @@ export default function AdminDashboardPage() {
             />
             <StatCard
               index={2}
-              label="PAYÉES"
+              label={t('PAYÉES')}
               value={count('approved')}
-              hint="Accès activés"
+              hint={t('Accès activés')}
               tone="navy"
               icon={<BadgeCheck size={20} />}
               active={filter === 'approved'}
@@ -95,17 +101,17 @@ export default function AdminDashboardPage() {
           </section>
 
           <section className="admin__toolbar">
-            <div className="admin__tabs" role="tablist" aria-label="Filtrer par statut">
-              {TABS.map((t) => (
+            <div className="admin__tabs" role="tablist" aria-label={t('Filtrer par statut')}>
+              {TABS.map((tab) => (
                 <button
-                  key={t.key}
+                  key={tab.key}
                   type="button"
                   role="tab"
-                  aria-selected={filter === t.key}
-                  className={`admin__tab ${filter === t.key ? 'is-active' : ''}`}
-                  onClick={() => setFilter(t.key)}
+                  aria-selected={filter === tab.key}
+                  className={`admin__tab ${filter === tab.key ? 'is-active' : ''}`}
+                  onClick={() => setFilter(tab.key)}
                 >
-                  {t.label}
+                  {t(tab.label)}
                 </button>
               ))}
             </div>
@@ -115,8 +121,8 @@ export default function AdminDashboardPage() {
               <input
                 type="search"
                 value={query}
-                placeholder="Rechercher étudiant ou réf…"
-                aria-label="Rechercher étudiant ou référence"
+                placeholder={t('Rechercher étudiant ou réf…')}
+                aria-label={t('Rechercher étudiant ou référence')}
                 onChange={(e) => setQuery(e.target.value)}
               />
             </div>
@@ -124,7 +130,7 @@ export default function AdminDashboardPage() {
 
           {error && (
             <p className="admin__error" role="alert">
-              {error}
+              {t(dbErrorMessage({ message: error }))}
             </p>
           )}
 
@@ -132,7 +138,9 @@ export default function AdminDashboardPage() {
             {loading ? (
               Array.from({ length: 3 }).map((_, i) => <div key={i} className="request request--skeleton" />)
             ) : visible.length === 0 ? (
-              <p className="catalog__empty">Aucune demande ne correspond à ce filtre.</p>
+              filter === 'submitted' || filter === 'pending'
+                ? <EmptyState sticker="queue" title={t('Tout est traité')} text={t('Aucune demande d’inscription en attente de vérification.')} />
+                : <EmptyState compact sticker="search" title={t('Aucun résultat')} text={t('Aucune demande ne correspond à ce filtre.')} />
             ) : (
               visible.map((e, i) => (
                 <EnrollmentCard
