@@ -13,6 +13,7 @@ import {
   Layers,
   PlusSquare,
 } from '../ui/Icons'
+import { useT } from '../../i18n/useT'
 
 const YEAR_ICONS = [Flask, Layers, HeartPulse, PlusSquare, Bookmark, Asterisk, GradCap]
 
@@ -28,11 +29,12 @@ interface Props {
 }
 
 export default function FilterSidebar({ yearCount, year, level, onYear, onLevel }: Props) {
+  const t = useT()
   return (
-    <aside className="filters" aria-label={LABELS.filterTitle}>
+    <aside className="filters" aria-label={t(LABELS.filterTitle)}>
       <h2 className="filters__title">
         <span className="filters__dot" aria-hidden="true" />
-        {LABELS.filterTitle}
+        {t(LABELS.filterTitle)}
       </h2>
 
       <div className="filters__years">
@@ -42,7 +44,7 @@ export default function FilterSidebar({ yearCount, year, level, onYear, onLevel 
           aria-pressed={year === 'all'}
           onClick={() => onYear('all')}
         >
-          {LABELS.all}
+          {t(LABELS.all)}
         </button>
 
         {Array.from({ length: yearCount }, (_, i) => i + 1).map((n) => {
@@ -56,24 +58,24 @@ export default function FilterSidebar({ yearCount, year, level, onYear, onLevel 
               onClick={() => onYear(n)}
             >
               <Icon size={14} />
-              {yearName(n)}
+              {t(yearName(n))}
             </button>
           )
         })}
       </div>
 
       <div className="filters__level">
-        <label htmlFor="level-select">{LABELS.level}</label>
+        <label htmlFor="level-select">{t(LABELS.level)}</label>
         <div className="select">
           <select
             id="level-select"
             value={level}
             onChange={(e) => onLevel(e.target.value as LevelFilter)}
           >
-            <option value="all">{LABELS.allLevels}</option>
+            <option value="all">{t(LABELS.allLevels)}</option>
             {(Object.keys(LABELS.levels) as CourseLevel[]).map((l) => (
               <option key={l} value={l}>
-                {LABELS.levels[l]}
+                {t(LABELS.levels[l])}
               </option>
             ))}
           </select>

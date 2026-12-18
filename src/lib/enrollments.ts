@@ -1,3 +1,4 @@
+import { currentLang, intlLocale } from '../i18n/locale'
 import { supabase } from './supabase'
 
 export type EnrollmentStatus = 'pending' | 'submitted' | 'approved' | 'rejected' | 'expired'
@@ -81,9 +82,9 @@ export async function fetchCurrentEntitlements(userId?: string) {
 }
 export async function fetchLibrary(userId: string) {
   const { data, error } = await supabase.from('entitlements')
-    .select('id,user_id,bundle_id,starts_at,expires_at,revoked_at,bundle:bundles!inner(id,slug,title)')
+    .select('id,user_id,bundle_id,starts_at,expires_at,revoked_at,bundle:bundles!inner(id,slug,title,faculty)')
     .eq('user_id', userId).is('revoked_at', null).order('starts_at', { ascending: false })
-  type Entry = Entitlement & { bundle: { id: string; slug: string; title: string } }
+  type Entry = Entitlement & { bundle: { id: string; slug: string; title: string; faculty: string | null } }
   return { data: ((data ?? []) as unknown as Entry[]).filter(isCurrent), error }
 }
 export async function createEnrollment(bundleIds: string[], method: PaymentMethod, name: string, phone: string) {
@@ -126,10 +127,11 @@ export async function getReceiptUrl(order: Enrollment) {
   const { data } = await supabase.storage.from(order.proof_bucket).createSignedUrl(order.proof_path, 300)
   return data?.signedUrl ?? null
 }
-const money = new Intl.NumberFormat('fr-DZ', { maximumFractionDigits: 2 })
-export const formatPrice = (n: number) => money.format(n) + ' DA'
-export const formatDate = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', {
-  day: 'numeric', month: 'short', year: 'numeric',
+export const formatPrice = (n: number) =>
+  new Intl.NumberFormat(currentLang() === 'ar' ? 'ar-DZ' : 'fr-DZ', { maximumFractionDigits: 2, numberingSystem: 'latn' }).format(n)
+  + (currentLang() === 'ar' ? ' دج' : ' DA')
+export const formatDate = (iso: string) => new Date(iso).toLocaleDateString(intlLocale(), {
+  day: 'numeric', month: 'short', year: 'numeric', numberingSystem: 'latn',
 })
 export function receiptText(channel: ReceiptChannel | null) {
   if (channel === 'whatsapp') return 'Reçu envoyé via WhatsApp'

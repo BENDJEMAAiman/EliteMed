@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { BookOpen } from '../ui/Icons'
 import logo from '../../assets/EliteMed_flat 3.svg'
 import { useAuth } from '../../hooks/useAuth'
 import { useScrolled } from '../../hooks/useScrolled'
+import { useLang } from '../../i18n/useT'
+import { useCart } from '../../lib/cart'
 import {
   Bookmark,
   Clipboard,
@@ -13,6 +16,8 @@ import {
   HomeIcon,
   MenuIcon,
   Stethoscope,
+  Package,
+  User,
 } from '../ui/Icons'
 import './Navbar.css'
 
@@ -39,6 +44,8 @@ export default function Navbar() {
   const [open, setOpen] = useState(false)
   const scrolled = useScrolled(8)
   const { user, isAdmin, loading, signOut } = useAuth()
+  const { lang, setLang, t } = useLang()
+  const cartCount = useCart().length
   const navigate = useNavigate()
 
   const close = () => setOpen(false)
@@ -52,7 +59,24 @@ export default function Navbar() {
   // "Tableau de bord" n'apparaît qu'une fois connecté
   const links = user ? [...PUBLIC_LINKS, dashboardLink(isAdmin)] : PUBLIC_LINKS
 
+  const spaceLink = !user ? '/connexion' : isAdmin ? '/admin' : '/dashboard'
+  const tabs: (NavItem & { badge?: number })[] = [
+    { to: '/', label: 'Accueil', icon: HomeIcon, end: true },
+    { to: '/formations', label: 'Formations', icon: BookOpen },
+    { to: '/panier', label: 'Panier', icon: Package, badge: cartCount },
+    { to: spaceLink, label: user ? 'Mon espace' : 'Connexion', icon: user ? Dashboard : User },
+  ]
+
   return (
+    <>
+    <nav className="tabbar" aria-label={t('Navigation rapide')}>
+      {tabs.map(({ to, label, icon: Icon, end, badge }) => (
+        <NavLink key={label} to={to} end={end} className={({ isActive }) => 'tabbar__item' + (isActive ? ' is-active' : '')}>
+          <span className="tabbar__icon"><Icon size={21} />{badge ? <span className="tabbar__badge">{badge}</span> : null}</span>
+          <span>{t(label)}</span>
+        </NavLink>
+      ))}
+    </nav>
     <header className={`navbar ${scrolled ? 'navbar--scrolled' : ''}`}>
       <div className="navbar__inner container">
         <Link to="/" className="navbar__brand" onClick={close}>
@@ -60,7 +84,7 @@ export default function Navbar() {
           <span>EliteMed</span>
         </Link>
 
-        <nav className={`navbar__links ${open ? 'is-open' : ''}`} aria-label="Navigation principale">
+        <nav className={`navbar__links ${open ? 'is-open' : ''}`} aria-label={t('Navigation principale')}>
           {links.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
@@ -70,7 +94,7 @@ export default function Navbar() {
               className={({ isActive }) => `navbar__link ${isActive ? 'is-active' : ''}`}
             >
               <Icon size={18} />
-              {label}
+              {t(label)}
             </NavLink>
           ))}
 
@@ -85,7 +109,7 @@ export default function Navbar() {
         <button
           type="button"
           className="navbar__toggle"
-          aria-label={open ? 'Fermer le menu' : 'Ouvrir le menu'}
+          aria-label={open ? t('Fermer le menu') : t('Ouvrir le menu')}
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
         >
@@ -93,26 +117,40 @@ export default function Navbar() {
         </button>
       </div>
     </header>
+    </>
   )
 
   function renderActions() {
     return (
       <>
-        <span className="navbar__lang" aria-label="Langue : français">
-          <Globe size={18} /> FR
-        </span>
+        <button type="button" className="navbar__lang" onClick={() => setLang(lang === 'ar' ? 'fr' : 'ar')}
+          aria-label={lang === 'ar' ? 'Passer en français' : 'التبديل إلى العربية'} lang={lang === 'ar' ? 'fr' : 'ar'}>
+          <Globe size={18} /> {lang === 'ar' ? 'FR' : 'عربي'}
+        </button>
+
+        {(cartCount > 0 || (user && !isAdmin)) && (
+          <Link to="/panier" className="navbar__icon" onClick={close} aria-label={t('Mon panier') + (cartCount ? ' (' + cartCount + ')' : '')}>
+            <Package size={19} />
+            {cartCount > 0 && <span className="navbar__count">{cartCount}</span>}
+          </Link>
+        )}
+        {user && (
+          <Link to="/profil" className="navbar__icon" onClick={close} aria-label={t('Mon profil')}>
+            <User size={19} />
+          </Link>
+        )}
 
         {loading ? null : user ? (
           <button type="button" className="btn btn--outline" onClick={handleSignOut}>
-            <LogOut size={18} /> Déconnexion
+            <LogOut size={18} /> {t('Déconnexion')}
           </button>
         ) : (
           <>
             <Link to="/connexion" className="btn btn--outline" onClick={close}>
-              Connexion
+              {t('Connexion')}
             </Link>
             <Link to="/inscription" className="btn btn--light" onClick={close}>
-              Inscription
+              {t('Inscription')}
             </Link>
           </>
         )}

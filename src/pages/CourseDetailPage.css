@@ -181,6 +181,8 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  flex: 1;
+  min-width: 0;
 }
 
 .syllabus-item__left svg {
@@ -207,6 +209,47 @@
   font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
   font-size: 12px;
   white-space: nowrap;
+}
+
+.syllabus-summary { margin: -4px 0 8px; color: var(--muted); font-size: 13px; }
+.syllabus-free { color: #0f7a4a; font-weight: 600; }
+.syllabus-item__num {
+  display: inline-grid; place-items: center; flex-shrink: 0;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--chip); color: var(--navy); font-size: 12px; font-weight: 700;
+}
+.syllabus-item__text { min-width: 0; }
+.syllabus-item__text small { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; }
+.syllabus-item__meta { display: inline-flex; align-items: center; }
+.syllabus-item__preview {
+  flex-shrink: 0; padding: 6px 12px; border-radius: 999px;
+  background: #e7f7ef; color: #0f7a4a; font-size: 12.5px; font-weight: 700; text-decoration: none;
+}
+.syllabus-item__preview:hover { background: #d3f0e1; }
+
+/* ---- Avis : résumé des notes ---- */
+.rating-summary { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; padding: 4px 0 18px; }
+.rating-summary__score { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 110px; }
+.rating-summary__score strong { font-size: 40px; line-height: 1; color: var(--navy); }
+.rating-summary__score small { color: var(--muted); }
+.rating-summary__bars { list-style: none; margin: 0; padding: 0; flex: 1 1 220px; display: grid; gap: 6px; }
+.rating-summary__bars li { display: grid; grid-template-columns: 70px 1fr 28px; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.rating-summary__track { height: 8px; border-radius: 999px; background: var(--chip); overflow: hidden; }
+.rating-summary__track span { display: block; height: 100%; background: var(--yellow); border-radius: inherit; }
+.rating-summary__count { text-align: end; }
+
+/* ---- Barre d'achat sur téléphone ---- */
+.buy-bar { display: none; }
+@media (max-width: 960px) {
+  .buy-bar {
+    position: fixed; inset-inline: 0; bottom: var(--tabbar-h, 0px); z-index: 40;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: #fff; border-top: 1px solid var(--border); box-shadow: 0 -6px 20px rgba(10, 26, 60, 0.08);
+  }
+  .buy-bar strong { display: block; font-size: 18px; color: var(--navy); }
+  .buy-bar small { color: var(--muted); font-size: 12px; }
+  .course-detail { padding-bottom: 72px; }
 }
 
 /* ---- Carte tarifaire ---- */
@@ -368,5 +411,7 @@
 @media (max-width: 640px) {
   .course-detail__main h1 { font-size: 28px; }
   .outcomes-grid { grid-template-columns: 1fr; }
-  .syllabus-item { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .syllabus-item { flex-wrap: wrap; gap: 10px; }
+  .syllabus-item__left { flex-basis: 100%; }
+  .syllabus-item__preview, .syllabus-item__meta { margin-inline-start: 36px; }
 }

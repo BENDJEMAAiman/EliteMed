@@ -32,9 +32,14 @@ export async function rpc<T>(name: string, params: object, userAuth?: string): P
     signal: AbortSignal.timeout(12000),
   })
   if (!response.ok) {
-    await response.body?.cancel()
-    if (userAuth && (response.status === 401 || response.status === 403)) {
-      throw new HttpError(response.status, 'Asset unavailable')
+    if (userAuth) {
+      // Policy refusals raised on purpose by the database carry a stable code the UI can explain.
+      const detail = await response.json().catch(() => null) as { message?: string } | null
+      if (detail?.message === 'session_limit') throw new HttpError(409, 'session_limit')
+      if (detail?.message === 'rate_limited') throw new HttpError(429, 'rate_limited')
+      if (response.status === 401 || response.status === 403) throw new HttpError(response.status, 'Asset unavailable')
+    } else {
+      await response.body?.cancel()
     }
     throw new HttpError(502, 'Database request failed')
   }

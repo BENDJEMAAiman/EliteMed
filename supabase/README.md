@@ -10,7 +10,7 @@ Renseigner `SUPABASE_AUTH_CAPTCHA_SECRET` pour Supabase Auth et `VITE_TURNSTILE_
 supabase start
 supabase db reset
 supabase test db
-deno test --allow-env functions/get-asset/handler_test.ts functions/notify/handler_test.ts
+deno test --allow-env functions/get-asset/handler_test.ts functions/get-asset/policy_test.ts functions/notify/handler_test.ts
 ```
 
 Lancer les trois commandes Supabase depuis la racine du projet. Lancer la commande Deno depuis le dossier `supabase`. La suite SQL utilise deux étudiants et un administrateur, puis annule sa transaction.
@@ -22,7 +22,14 @@ Pour une base liée, `supabase db dump --linked -f schema-before.sql` exporte le
 ```sh
 supabase functions deploy get-asset --no-verify-jwt
 supabase functions deploy notify --no-verify-jwt
+supabase secrets set ALLOWED_ORIGINS=https://votre-domaine.dz,https://www.votre-domaine.dz
 ```
+
+`ALLOWED_ORIGINS` limite les sites autorisés à appeler `get-asset` depuis un navigateur (sans cette variable, `*` reste accepté pour le développement local).
+
+### Limites de session et de téléchargement
+
+La migration `20261218000100_web_security.sql` remplace le verrouillage par appareil (non fiable dans un navigateur) : seules les `max_active_sessions` connexions les plus récentes d’un étudiant (2 par défaut) peuvent ouvrir les fichiers payants, et un étudiant ne peut pas ouvrir plus de `max_asset_opens_per_hour` fichiers par heure (120 par défaut). Les deux réglages se modifient dans `public.app_settings` (0 désactive). Après la première ouverture, un lien de PDF reste valable 10 minutes, un lien audio ou vidéo 4 heures. Le studio liste les comptes possiblement partagés (`admin_sharing_signals`).
 
 La fonction `get-asset` demande le JWT utilisateur pour émettre un ticket à ouvrir dans les 60 secondes. Après sa première ouverture, le ticket reste utilisable quelques heures (4 h) pour que les lecteurs audio et vidéo puissent se déplacer dans le média. Elle vérifie les droits à chaque requête, journalise l’accès à la première ouverture et filigrane chaque page des PDF. Les fichiers sont enregistrés dans le bucket privé `content`, les reçus dans `proofs` et les couvertures publiques dans `covers`. Un fichier privé est lié à un élément via `item_assets.storage_path`.
 

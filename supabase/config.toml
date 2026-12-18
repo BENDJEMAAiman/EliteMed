@@ -4,15 +4,22 @@ project_id = "elitemed"
 enabled = true
 sql_paths = ["./seed.sql"]
 
+# Local development only. For the hosted project set the same values in the dashboard
+# (Authentication → URL Configuration): Site URL = https://your-domain, and add
+# https://your-domain/reinitialiser-mot-de-passe and https://your-domain/connexion as redirect URLs.
 [auth]
 enabled = true
 site_url = "http://localhost:5173"
-additional_redirect_urls = ["http://localhost:5173/reinitialiser-mot-de-passe"]
+additional_redirect_urls = ["http://localhost:5173/reinitialiser-mot-de-passe", "http://localhost:5173/connexion"]
 minimum_password_length = 8
+# Matches the browser rule: at least one letter and one digit.
+password_requirements = "letters_digits"
 
 [auth.email]
 enable_signup = true
 enable_confirmations = true
+# Changing a password requires a recent sign-in (a stolen open session cannot lock the owner out).
+secure_password_change = true
 
 [auth.captcha]
 enabled = true

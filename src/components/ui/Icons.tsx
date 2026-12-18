@@ -22,16 +22,16 @@ function Base({ size = 20, children, ...rest }: IconProps & { children: ReactNod
 }
 
 export const ArrowRight = (p: IconProps) => (
-  <Base {...p}><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></Base>
+  <Base {...p} className={'icon-dir ' + (p.className ?? '')}><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></Base>
 )
 export const ChevronRight = (p: IconProps) => (
-  <Base {...p}><path d="m9 18 6-6-6-6" /></Base>
+  <Base {...p} className={'icon-dir ' + (p.className ?? '')}><path d="m9 18 6-6-6-6" /></Base>
 )
 export const ChevronDown = (p: IconProps) => (
   <Base {...p}><path d="m6 9 6 6 6-6" /></Base>
 )
 export const ChevronLeft = (p: IconProps) => (
-  <Base {...p}><path d="m15 18-6-6 6-6" /></Base>
+  <Base {...p} className={'icon-dir ' + (p.className ?? '')}><path d="m15 18-6-6 6-6" /></Base>
 )
 export const HomeIcon = (p: IconProps) => (
   <Base {...p}><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M9 22V12h6v10" /></Base>
@@ -263,7 +263,7 @@ export const Undo = (p: IconProps) => (
   <Base {...p}><path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" /></Base>
 )
 export const ArrowLeft = (p: IconProps) => (
-  <Base {...p}><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></Base>
+  <Base {...p} className={'icon-dir ' + (p.className ?? '')}><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></Base>
 )
 export const UserPlus = (p: IconProps) => (
   <Base {...p}>

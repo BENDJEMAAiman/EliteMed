@@ -303,3 +303,24 @@
   .content-page__head h1 { font-size: 28px; }
   .access-card__btn { min-height: 46px; }
 }
+
+.content-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 6px; margin-inline: 0 8px;
+  text-decoration: none;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--navy);
+  color: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.content-file:disabled { opacity: 0.6; cursor: wait; }
+.content-file small { opacity: 0.75; font-weight: 500; }
+.content-file--ghost { background: #fff; color: var(--navy); border: 1.5px solid var(--navy); }
+.content-notice { margin: 16px 0 8px; color: var(--ink); }

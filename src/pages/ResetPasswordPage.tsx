@@ -2,8 +2,10 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../hooks/useAuth";
+import { authErrorMessage, validatePassword } from "../lib/validation";
 import logo from "../assets/EliteMed_flat 3.svg";
 import "./AuthPage.css";
+import { useT } from '../i18n/useT'
 
 const MIN_LENGTH = 8;
 
@@ -13,6 +15,7 @@ const MIN_LENGTH = 8;
  * l'étudiant choisit ici son nouveau mot de passe.
  */
 export default function ResetPasswordPage() {
+  const t = useT()
   const { session, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
@@ -37,12 +40,9 @@ export default function ResetPasswordPage() {
     e.preventDefault();
     setError("");
 
-    if (password.length < MIN_LENGTH) {
-      setError(`Le mot de passe doit contenir au moins ${MIN_LENGTH} caractères.`);
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError("Les mots de passe ne correspondent pas.");
+    const invalid = validatePassword(password, confirmPassword);
+    if (invalid) {
+      setError(invalid);
       return;
     }
 
@@ -51,7 +51,7 @@ export default function ResetPasswordPage() {
     setSubmitting(false);
 
     if (updateError) {
-      setError(updateError.message);
+      setError(authErrorMessage(updateError));
       return;
     }
     setDone(true);
@@ -63,48 +63,48 @@ export default function ResetPasswordPage() {
     <div className="auth-page">
       <div className="auth-panel">
         <div className="auth-card">
-          <Link to="/" aria-label="Retour à l'accueil">
-            <img className="auth-logo" src={logo} alt="EliteMed" />
+          <Link to="/" aria-label={t('Retour à l\'accueil')}>
+            <img className="auth-logo" src={logo} alt={t('EliteMed')} />
           </Link>
 
           {authLoading ? (
             <p className="subtitle" role="status">
-              Vérification du lien…
+              {t('Vérification du lien…')}
             </p>
           ) : linkInvalid ? (
             <>
-              <h1>Lien invalide ou expiré</h1>
+              <h1>{t('Lien invalide ou expiré')}</h1>
               <p className="subtitle">
                 Ce lien de réinitialisation n&apos;est plus valable. Demandez-en un nouveau pour
-                continuer.
+                {t('continuer.')}
               </p>
               <p className="bottom-text">
                 <Link to="/mot-de-passe-oublie" className="text-button">
-                  Demander un nouveau lien →
+                  {t('Demander un nouveau lien →')}
                 </Link>
               </p>
             </>
           ) : done ? (
             <>
-              <h1>Mot de passe mis à jour</h1>
+              <h1>{t('Mot de passe mis à jour')}</h1>
               <p className="success-message" role="status">
-                Votre nouveau mot de passe est enregistré. Redirection en cours…
+                {t('Votre nouveau mot de passe est enregistré. Redirection en cours…')}
               </p>
             </>
           ) : (
             <>
-              <h1>Choisissez un nouveau mot de passe</h1>
+              <h1>{t('Choisissez un nouveau mot de passe')}</h1>
               <p className="subtitle">
-                Saisissez un mot de passe d&apos;au moins {MIN_LENGTH} caractères.
+                Saisissez un mot de passe d&apos;au moins {MIN_LENGTH} caractères, avec au moins une lettre et un chiffre.
               </p>
 
               <form onSubmit={handleSubmit}>
-                <label htmlFor="new-password">Nouveau mot de passe *</label>
+                <label htmlFor="new-password">{t('Nouveau mot de passe *')}</label>
                 <div className="password-field">
                   <input
                     id="new-password"
                     type={showPassword ? "text" : "password"}
-                    placeholder="Nouveau mot de passe"
+                    placeholder={t('Nouveau mot de passe')}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     minLength={MIN_LENGTH}
@@ -116,15 +116,15 @@ export default function ResetPasswordPage() {
                     className="show-password"
                     onClick={() => setShowPassword(!showPassword)}
                   >
-                    {showPassword ? "Masquer" : "Afficher"}
+                    {showPassword ? t('Masquer') : t('Afficher')}
                   </button>
                 </div>
 
-                <label htmlFor="confirm-new-password">Confirmer le mot de passe *</label>
+                <label htmlFor="confirm-new-password">{t('Confirmer le mot de passe *')}</label>
                 <input
                   id="confirm-new-password"
                   type={showPassword ? "text" : "password"}
-                  placeholder="Confirmer le mot de passe"
+                  placeholder={t('Confirmer le mot de passe')}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   minLength={MIN_LENGTH}
@@ -133,11 +133,11 @@ export default function ResetPasswordPage() {
                 />
 
                 <button className="primary-button" disabled={submitting}>
-                  {submitting ? "Enregistrement..." : "Enregistrer le mot de passe"}
+                  {submitting ? t('Enregistrement...') : t('Enregistrer le mot de passe')}
                 </button>
               </form>
 
-              {error && <p className="error-message">{error}</p>}
+              {error && <p className="error-message">{t(error)}</p>}
             </>
           )}
         </div>

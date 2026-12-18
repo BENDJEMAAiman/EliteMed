@@ -278,6 +278,7 @@
 }
 
 .join-field input,
+.join-field select,
 .join-field textarea {
   width: 100%;
   padding: 10px 12px;
@@ -292,6 +293,7 @@
 }
 
 .join-field input:focus,
+.join-field select:focus,
 .join-field textarea:focus {
   border-color: var(--blue);
   box-shadow: 0 0 0 3px rgba(5, 113, 203, 0.14);

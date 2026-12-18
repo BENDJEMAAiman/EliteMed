@@ -1,19 +1,42 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import HomePage from './pages/HomePage'
 import AuthPage from './pages/AuthPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
-import ComingSoonPage from './pages/ComingSoonPage'
-import DashboardPage from './pages/DashboardPage'
+import NotFoundPage from './pages/NotFoundPage'
 import FormationPage from './pages/FormationPage'
 import CourseDetailPage from './pages/CourseDetailPage'
-import JoinFormationPage from './pages/JoinFormationPage'
-import PaymentPage from './pages/PaymentPage'
-import FormationContentPage from './pages/FormationContentPage'
-import AdminDashboardPage from './pages/AdminDashboardPage'
-import AdminStudioPage from './pages/AdminStudioPage'
-import AdminCatalogPage from './pages/AdminCatalogPage'
 import RequireAdmin from './components/auth/RequireAdmin'
 import { useAuth } from './hooks/useAuth'
+
+// Pages réservées aux comptes connectés : chargées à la demande pour alléger la page d'accueil.
+const DashboardPage = lazy(() => import('./pages/DashboardPage'))
+const JoinFormationPage = lazy(() => import('./pages/JoinFormationPage'))
+const PaymentPage = lazy(() => import('./pages/PaymentPage'))
+const FormationContentPage = lazy(() => import('./pages/FormationContentPage'))
+const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'))
+const AdminStudioPage = lazy(() => import('./pages/AdminStudioPage'))
+const AdminCatalogPage = lazy(() => import('./pages/AdminCatalogPage'))
+const AdminContentPage = lazy(() => import('./pages/AdminContentPage'))
+const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'))
+const AdminSupportPage = lazy(() => import('./pages/AdminSupportPage'))
+const AdminReviewsPage = lazy(() => import('./pages/AdminReviewsPage'))
+const AdminTestimonialsPage = lazy(() => import('./pages/AdminTestimonialsPage'))
+const AdminJournalPage = lazy(() => import('./pages/AdminJournalPage'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage'))
+const CartPage = lazy(() => import('./pages/CartPage'))
+const SupportPage = lazy(() => import('./pages/SupportPage'))
+const ReceiptPage = lazy(() => import('./pages/ReceiptPage'))
+const ViewerPage = lazy(() => import('./pages/ViewerPage'))
+const InvitePage = lazy(() => import('./pages/InvitePage'))
+const AllCoursesPage = lazy(() => import('./pages/AllCoursesPage'))
+const AboutPage = lazy(() => import('./pages/AboutPage'))
+
+const pageLoading = (
+  <div className="route-loading" role="status" aria-label="Chargement">
+    <span className="spinner" />
+  </div>
+)
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { session, loading } = useAuth()
@@ -26,7 +49,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   return (
-    <>
+    <Suspense fallback={pageLoading}>
     <Routes>
       <Route path="/" element={<HomePage />} />
 
@@ -108,11 +131,23 @@ export default function App() {
           </RequireAdmin>
         }
       />
+      <Route path="/admin/contenu/:bundleId" element={<RequireAdmin><AdminContentPage /></RequireAdmin>} />
+      <Route path="/admin/comptes" element={<RequireAdmin><AdminUsersPage /></RequireAdmin>} />
+      <Route path="/admin/support" element={<RequireAdmin><AdminSupportPage /></RequireAdmin>} />
+      <Route path="/admin/avis" element={<RequireAdmin><AdminReviewsPage /></RequireAdmin>} />
+      <Route path="/admin/temoignages" element={<RequireAdmin><AdminTestimonialsPage /></RequireAdmin>} />
+      <Route path="/admin/journal" element={<RequireAdmin><AdminJournalPage /></RequireAdmin>} />
+      <Route path="/admin/invitation" element={<ProtectedRoute><InvitePage /></ProtectedRoute>} />
+      <Route path="/profil" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+      <Route path="/support" element={<ProtectedRoute><SupportPage /></ProtectedRoute>} />
+      <Route path="/recu/:orderId" element={<ProtectedRoute><ReceiptPage /></ProtectedRoute>} />
+      <Route path="/lecture/:courseId/:assetId" element={<ProtectedRoute><ViewerPage /></ProtectedRoute>} />
+      <Route path="/panier" element={<CartPage />} />
       <Route path="/tableau-de-bord" element={<Navigate to="/dashboard" replace />} />
-      <Route path="/formations" element={<ComingSoonPage title="Formations" />} />
-      <Route path="/a-propos" element={<ComingSoonPage title="À Propos" />} />
-      <Route path="*" element={<ComingSoonPage title="Page introuvable" />} />
+      <Route path="/formations" element={<AllCoursesPage />} />
+      <Route path="/a-propos" element={<AboutPage />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
-    </>
+    </Suspense>
   )
 }

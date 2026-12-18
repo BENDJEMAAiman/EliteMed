@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom'
 import Navbar from '../components/layout/Navbar'
 import Footer from '../components/layout/Footer'
 import Hero from '../components/home/Hero'
+import StatsStrip from '../components/home/StatsStrip'
 import Features from '../components/home/Features'
 import Modules from '../components/home/Modules'
 import Testimonials from '../components/home/Testimonials'
@@ -22,6 +23,7 @@ export default function HomePage() {
       <Navbar />
       <main>
         <Hero />
+        <StatsStrip />
         <Features />
         <Modules />
         <Testimonials />

@@ -1,19 +1,28 @@
 import { env, failure, HttpError, json, rpc } from '../_shared/http.ts'
 import { watermarkPdf } from './watermark.ts'
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
+const baseCors = {
   'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
   'Access-Control-Allow-Headers': 'authorization, apikey, x-client-info, content-type, range',
   'Access-Control-Expose-Headers': 'content-range, accept-ranges, content-length',
   'Referrer-Policy': 'no-referrer',
 }
+
+// ALLOWED_ORIGINS (comma separated, e.g. "https://elitemed.dz,https://www.elitemed.dz")
+// restricts which sites may call the function from a browser. Unset keeps "*" for local work.
+function corsFor(request: Request): Record<string, string> {
+  const allowed = (Deno.env.get('ALLOWED_ORIGINS') ?? '').split(',').map(o => o.trim()).filter(Boolean)
+  if (allowed.length === 0) return { ...baseCors, 'Access-Control-Allow-Origin': '*' }
+  const origin = request.headers.get('origin') ?? ''
+  return { ...baseCors, 'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : allowed[0], Vary: 'Origin' }
+}
+
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 type Asset = { viewer_id: string; asset_path: string; asset_mime: string; item_media: string }
 type Ticket = { ticket: string; expires_at: string }
 
-async function issue(request: Request) {
+async function issue(request: Request, cors: Record<string, string>) {
   const auth = request.headers.get('authorization')
   if (!auth || !/^Bearer [^\s]+$/i.test(auth)) throw new HttpError(401, 'Sign in required')
   const input = await request.json().catch(() => null)
@@ -109,7 +118,7 @@ async function hasPdfHeader(path: string) {
   return new TextDecoder().decode(prefix.subarray(0, length)).includes('%PDF-')
 }
 
-async function deliver(request: Request) {
+async function deliver(request: Request, cors: Record<string, string>) {
   const token = new URL(request.url).searchParams.get('ticket') ?? ''
   if (!/^[0-9a-f]{64}$/.test(token)) throw new HttpError(403, 'Invalid or expired link')
   const [asset] = await rpc<Asset[]>('open_asset_ticket', { p_ticket: token })
@@ -151,10 +160,11 @@ async function deliver(request: Request) {
 }
 
 export async function handleAsset(request: Request) {
+  const cors = corsFor(request)
   try {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
-    if (request.method === 'POST') return await issue(request)
-    if (request.method === 'GET') return await deliver(request)
+    if (request.method === 'POST') return await issue(request, cors)
+    if (request.method === 'GET') return await deliver(request, cors)
     throw new HttpError(405, 'Method not allowed')
   } catch (error) {
     return failure(error, cors)

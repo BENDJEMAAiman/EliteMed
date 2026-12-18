@@ -20,7 +20,7 @@ export function presentCourse(row: CatalogCourse, faculty: FacultyKey) {
   }
 }
 
-interface OutlineItem { id: string; title: string; kind: string; media_type: string }
+interface OutlineItem { id: string; title: string; kind: string; media_type: string; is_preview: boolean }
 
 export function useResolvedCourse(facultyKey: string | undefined, courseId: string | undefined) {
   const faculty = facultyKey && Object.hasOwn(FACULTIES, facultyKey) ? FACULTIES[facultyKey as FacultyKey] : null
@@ -36,7 +36,7 @@ export function useResolvedCourse(facultyKey: string | undefined, courseId: stri
         setResult({ courseId, course: null, items: [], error: error?.message ?? '', outlineError: '' })
         return
       }
-      const outline = await supabase.from('bundle_items').select('id,title,kind,media_type')
+      const outline = await supabase.from('bundle_items').select('id,title,kind,media_type,is_preview')
         .eq('bundle_id', data.id).eq('is_published', true).order('position').order('id')
       if (active) setResult({ courseId, course: data, items: outline.data ?? [], error: '', outlineError: outline.error?.message ?? '' })
     })

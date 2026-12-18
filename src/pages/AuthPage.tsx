@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
-import { supabase } from "../lib/supabase";
+import { setRememberMe, supabase } from "../lib/supabase";
+import { authErrorMessage, cleanText, normalizePhone, validateName, validatePassword, validatePhone } from "../lib/validation";
 import { useAuth } from "../hooks/useAuth";
 import TurnstileField from "../components/auth/TurnstileField";
 import { ArrowLeft } from "../components/ui/Icons";
 import logo from "../assets/EliteMed_flat 3.svg";
 import resetImage from "../assets/reset_password.svg";
 import "./AuthPage.css";
+import { useT } from '../i18n/useT'
 
 type Page = "login" | "signup" | "forgot";
 
@@ -17,6 +19,7 @@ const PATHS: Record<Page, string> = {
 };
 
 export default function AuthPage({ initialPage = "login" }: { initialPage?: Page }) {
+  const t = useT()
   const { session } = useAuth();
   const location = useLocation();
   // Page d'origine mémorisée par ProtectedRoute (chemin interne uniquement)
@@ -34,6 +37,7 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -71,8 +75,9 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
     setError("");
     setMessage("");
 
+    setRememberMe(remember);
     const { error } = await supabase.auth.signInWithPassword({
-      email,
+      email: email.trim(),
       password,
       options: { captchaToken: captchaToken || undefined },
     });
@@ -80,7 +85,7 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
     // En cas de succès, onAuthStateChange met à jour la session
     // et <Navigate> redirige vers l'accueil.
     if (error) {
-      setError(error.message);
+      setError(authErrorMessage(error));
     } else {
       setMessage("Connexion réussie !");
     }
@@ -95,27 +100,33 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
     setError("");
     setMessage("");
 
-    if (password !== confirmPassword) {
-      setError("Les mots de passe ne correspondent pas.");
+    const invalid =
+      validateName(fullName, "Le nom complet") ??
+      validatePhone(phone, false) ??
+      validatePassword(password, confirmPassword);
+    if (invalid) {
+      setError(invalid);
       setLoading(false);
       return;
     }
 
     resetCaptcha();
+    setRememberMe(true);
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: email.trim(),
       password,
       options: {
         captchaToken: captchaToken || undefined,
+        emailRedirectTo: `${window.location.origin}/connexion`,
         data: {
-          full_name: fullName,
-          phone: phone.trim() || undefined,
+          full_name: cleanText(fullName),
+          phone: normalizePhone(phone) || undefined,
         },
       },
     });
 
     if (error) {
-      setError(error.message);
+      setError(authErrorMessage(error));
     } else if (data.session) {
       setMessage("Votre compte a été créé avec succès !");
     } else {
@@ -135,15 +146,16 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
     setError("");
     setMessage("");
 
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       captchaToken: captchaToken || undefined,
       redirectTo: `${window.location.origin}/reinitialiser-mot-de-passe`,
     });
 
-    if (error) {
-      setError(error.message);
+    // Même message que le compte existe ou non : on ne révèle pas les adresses inscrites.
+    if (error && (error.status === 429 || error.code?.startsWith("captcha"))) {
+      setError(authErrorMessage(error));
     } else {
-      setMessage("Un lien de réinitialisation a été envoyé à votre e-mail.");
+      setMessage("Si un compte existe pour cette adresse, un lien de réinitialisation vient d’être envoyé.");
     }
 
     setLoading(false);
@@ -151,13 +163,14 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
 
   async function handleGoogleLogin() {
     setError("");
+    setRememberMe(true);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: window.location.origin },
     });
 
     if (error) {
-      setError(error.message);
+      setError(authErrorMessage(error));
     }
   }
 
@@ -168,36 +181,37 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
           {page !== "forgot" && (
             <Link className="auth-home-link" to="/">
               <ArrowLeft size={16} />
-              Retour à l’accueil
+              {t('Retour à l’accueil')}
             </Link>
           )}
-          <Link to="/" aria-label="Accueil EliteMed">
-            <img className="auth-logo" src={logo} alt="EliteMed" />
+          <Link to="/" aria-label={t('Accueil EliteMed')}>
+            <img className="auth-logo" src={logo} alt={t('EliteMed')} />
           </Link>
 
           {page === "login" && (
             <>
-              <h1>Connexion à votre espace académique</h1>
+              <h1>{t('Connexion à votre espace académique')}</h1>
               <p className="subtitle">
-                Accédez à vos modules, annales d’épreuves et ressources
-                pédagogiques validées.
+                {t('Accédez à vos modules, annales d’épreuves et ressources pédagogiques validées.')}
               </p>
 
               <form onSubmit={handleLogin}>
-                <label>Adresse e-mail *</label>
+                <label>{t('Adresse e-mail *')}</label>
                 <input
                   type="email"
-                  placeholder="etudiant@etud.univ.fr"
+                  placeholder={t('etudiant@etud.univ.fr')}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  maxLength={254}
                   required
                 />
 
-                <label>Mot de passe *</label>
+                <label>{t('Mot de passe *')}</label>
                 <div className="password-field">
                   <input
                     type={showPassword ? "text" : "password"}
-                    placeholder="Mot de passe"
+                    placeholder={t('Mot de passe')}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -207,14 +221,18 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
                     className="show-password"
                     onClick={() => setShowPassword(!showPassword)}
                   >
-                    {showPassword ? "Masquer" : "Afficher"}
+                    {showPassword ? t('Masquer') : t('Afficher')}
                   </button>
                 </div>
 
                 <div className="form-options">
                   <label className="remember">
-                    <input type="checkbox" />
-                    Reste connecté
+                    <input
+                      type="checkbox"
+                      checked={remember}
+                      onChange={(e) => setRemember(e.target.checked)}
+                    />
+                    {t('Rester connecté')}
                   </label>
 
                   <button
@@ -222,17 +240,17 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
                     className="text-button"
                     onClick={() => changePage("forgot")}
                   >
-                    Mot de passe oublié ?
+                    {t('Mot de passe oublié ?')}
                   </button>
                 </div>
 
                 {captcha}
                 <button className="primary-button" disabled={loading || waitingForCaptcha}>
-                  {loading ? "Connexion..." : "Se connecter"}
+                  {loading ? t('Connexion...') : t('Se connecter')}
                 </button>
               </form>
 
-              <div className="separator">OU CONTINUER AVEC</div>
+              <div className="separator">{t('OU CONTINUER AVEC')}</div>
 
               <button
                 className="google-button"
@@ -240,17 +258,17 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
                 onClick={handleGoogleLogin}
               >
                 <span className="google-letter">G</span>
-                Continuer avec Google
+                {t('Continuer avec Google')}
               </button>
 
               <p className="bottom-text">
-                Vous n'avez pas encore de compte ?{" "}
+                {t("Vous n'avez pas encore de compte ?")}{" "}
                 <button
                   type="button"
                   className="text-button"
                   onClick={() => changePage("signup")}
                 >
-                  Créer un compte étudiant →
+                  {t('Créer un compte étudiant →')}
                 </button>
               </p>
             </>
@@ -258,54 +276,59 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
 
           {page === "signup" && (
             <>
-              <h1>Créez votre espace académique</h1>
+              <h1>{t('Créez votre espace académique')}</h1>
               <p className="subtitle">
-                Rejoignez la plateforme et accédez à vos modules, annales
-                d’épreuves et ressources pédagogiques validées.
+                {t('Rejoignez la plateforme et accédez à vos modules, annales d’épreuves et ressources pédagogiques validées.')}
               </p>
 
               <form onSubmit={handleSignup}>
-                <label>Nom complet *</label>
+                <label>{t('Nom complet *')}</label>
                 <input
                   type="text"
-                  placeholder="Votre nom complet"
+                  placeholder={t('Votre nom complet')}
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
+                  autoComplete="name"
+                  maxLength={120}
                   required
                 />
 
-                <label>Adresse e-mail académique ou personnelle *</label>
+                <label>{t('Adresse e-mail académique ou personnelle *')}</label>
                 <input
                   type="email"
-                  placeholder="etudiant@etud.univ.fr"
+                  placeholder={t('etudiant@etud.univ.fr')}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  maxLength={254}
                   required
                 />
 
-                <label htmlFor="signup-phone">Numéro de téléphone (facultatif)</label>
+                <label htmlFor="signup-phone">{t('Numéro de téléphone (facultatif)')}</label>
                 <input
                   id="signup-phone"
                   type="tel"
                   placeholder="+213"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
+                  autoComplete="tel"
+                  maxLength={20}
                 />
 
-                <label>Mot de passe *</label>
+                <label>{t('Mot de passe *')}</label>
                 <input
                   type="password"
-                  placeholder="Mot de passe"
+                  placeholder={t('Mot de passe')}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   minLength={8}
                   required
                 />
 
-                <label>Confirmer le mot de passe *</label>
+                <label>{t('Confirmer le mot de passe *')}</label>
                 <input
                   type="password"
-                  placeholder="Confirmer le mot de passe"
+                  placeholder={t('Confirmer le mot de passe')}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   minLength={8}
@@ -314,18 +337,18 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
 
                 {captcha}
                 <button className="primary-button" disabled={loading || waitingForCaptcha}>
-                  {loading ? "Création..." : "Créer un compte"}
+                  {loading ? t('Création...') : t('Créer un compte')}
                 </button>
               </form>
 
               <p className="bottom-text">
-                Vous avez déjà un compte ?{" "}
+                {t("Vous avez déjà un compte ?")}{" "}
                 <button
                   type="button"
                   className="text-button"
                   onClick={() => changePage("login")}
                 >
-                  Connectez-vous
+                  {t('Connectez-vous')}
                 </button>
               </p>
             </>
@@ -336,22 +359,23 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
               <img
                 className="reset-image"
                 src={resetImage}
-                alt="Réinitialisation du mot de passe"
+                alt={t('Réinitialisation du mot de passe')}
               />
 
-              <h1>Réinitialisation du mot de passe</h1>
+              <h1>{t('Réinitialisation du mot de passe')}</h1>
               <p className="subtitle">
-                Entrez votre adresse e-mail pour recevoir un lien de
-                réinitialisation.
+                {t('Entrez votre adresse e-mail pour recevoir un lien de réinitialisation.')}
               </p>
 
               <form onSubmit={handleForgotPassword}>
-                <label>Adresse e-mail *</label>
+                <label>{t('Adresse e-mail *')}</label>
                 <input
                   type="email"
-                  placeholder="etudiant@etud.univ.fr"
+                  placeholder={t('etudiant@etud.univ.fr')}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  maxLength={254}
                   required
                 />
 
@@ -369,14 +393,14 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
                   className="text-button"
                   onClick={() => changePage("login")}
                 >
-                  ← Retour à la page de connexion
+                  {t('← Retour à la page de connexion')}
                 </button>
               </p>
             </>
           )}
 
-          {message && <p className="success-message">{message}</p>}
-          {error && <p className="error-message">{error}</p>}
+          {message && <p className="success-message">{t(message)}</p>}
+          {error && <p className="error-message">{t(error)}</p>}
         </div>
       </div>
 
