@@ -72,6 +72,8 @@ export default function CourseDetailPage() {
 
   const { faculty, course, price, accessDays, items, outlineError, bundleId } = resolved
   const inCart = cartLines.some((l) => l.id === bundleId)
+  // Le panier est le seul parcours d'achat : chaque bouton d'achat passe par lui.
+  const addToCart = () => cart.add({ id: bundleId, slug: course.id, faculty: faculty.key, title: course.title, price, accessDays })
 
   return (
     <>
@@ -156,14 +158,18 @@ export default function CourseDetailPage() {
                   {t('Accès pendant {n} jours à compter de la validation du paiement', { n: accessDays })}
                 </p>
 
-                <button type="button" className="b b--ghost" style={{ width: '100%', marginTop: 10 }}
-                  onClick={() => inCart ? cart.remove(bundleId) : cart.add({ id: bundleId, slug: course.id, faculty: faculty.key, title: course.title, price, accessDays })}>
-                  {inCart ? t('Retirer du panier') : t('Ajouter au panier')}
-                </button>
-                {inCart && <Link to="/panier" className="b b--link" style={{ marginTop: 8 }}>{t('Voir le panier ({n})', { n: cartLines.length })}</Link>}
+                <CartAction inCart={inCart} count={cartLines.length} onAdd={addToCart} onRemove={() => cart.remove(bundleId)} />
               </div>
             </aside>
           </div>
+        </div>
+
+        {/* Barre d'achat fixée en bas de l'écran sur téléphone (même action que la carte tarifaire) */}
+        <div className="buy-bar" role="region" aria-label={t('Achat')}>
+          <div><strong>{formatPrice(price)}</strong><small>{t('{n} jours d’accès', { n: accessDays })}</small></div>
+          {inCart
+            ? <Link to="/panier" className="b b--primary">{t('Voir le panier ({n})', { n: cartLines.length })}</Link>
+            : <button type="button" className="b b--primary" onClick={addToCart}>{t('Ajouter au panier')}</button>}
         </div>
 
         {/* Bandeau d'appel à l'action en bas de page */}
@@ -174,6 +180,9 @@ export default function CourseDetailPage() {
               {t('Rejoignez les étudiants en sciences de la santé qui renforcent leurs connaissances médicales avec nos formations conçues par des experts.')}
             </p>
             <div className="course-detail__banner-actions">
+              {inCart
+                ? <Link to="/panier" className="btn btn--light">{t('Voir le panier ({n})', { n: cartLines.length })}</Link>
+                : <button type="button" className="btn btn--light" onClick={addToCart}>{t('Ajouter au panier')}</button>}
               <Link to={`/${faculty.key}`} className="btn btn--outline">
                 {t('Parcourir d’autres formations')}
               </Link>
@@ -182,6 +191,23 @@ export default function CourseDetailPage() {
         </section>
       </main>
       <Footer />
+    </>
+  )
+}
+
+/** Action d'achat unique : ajouter au panier, puis aller au panier (ou retirer). */
+function CartAction({ inCart, count, onAdd, onRemove }: { inCart: boolean; count: number; onAdd: () => void; onRemove: () => void }) {
+  const t = useT()
+  if (!inCart) {
+    return <button type="button" className="pricing-card__cta" onClick={onAdd}>{t('Ajouter au panier')}</button>
+  }
+  return (
+    <>
+      <Link to="/panier" className="pricing-card__cta">{t('Voir le panier ({n})', { n: count })}</Link>
+      <p className="pricing-card__incart">
+        {t('Cette formation est dans votre panier.')}{' '}
+        <button type="button" className="b b--link" onClick={onRemove}>{t('Retirer')}</button>
+      </p>
     </>
   )
 }

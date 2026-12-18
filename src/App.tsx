@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import HomePage from './pages/HomePage'
 import AuthPage from './pages/AuthPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
@@ -11,7 +11,6 @@ import { useAuth } from './hooks/useAuth'
 
 // Pages réservées aux comptes connectés : chargées à la demande pour alléger la page d'accueil.
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
-const JoinFormationPage = lazy(() => import('./pages/JoinFormationPage'))
 const PaymentPage = lazy(() => import('./pages/PaymentPage'))
 const FormationContentPage = lazy(() => import('./pages/FormationContentPage'))
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'))
@@ -81,14 +80,8 @@ export default function App() {
         element={<FormationPage key="dentaire" faculty="medecine-dentaire" />}
       />
       <Route path="/:faculty/:courseId" element={<CourseDetailPage />} />
-      <Route
-        path="/:faculty/:courseId/rejoindre"
-        element={
-          <ProtectedRoute>
-            <JoinFormationPage />
-          </ProtectedRoute>
-        }
-      />
+      {/* Ancienne page d'inscription directe : l'achat passe uniquement par le panier. */}
+      <Route path="/:faculty/:courseId/rejoindre" element={<LegacyJoinRedirect />} />
       <Route
         path="/paiement/:enrollmentId"
         element={
@@ -150,4 +143,10 @@ export default function App() {
     </Routes>
     </Suspense>
   )
+}
+
+/** Les anciens liens « /rejoindre » renvoient vers la fiche de la formation (achat via le panier). */
+function LegacyJoinRedirect() {
+  const { faculty, courseId } = useParams()
+  return <Navigate to={`/${faculty}/${courseId}`} replace />
 }
