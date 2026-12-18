@@ -18,7 +18,7 @@ const ENTITIES: Record<string, string> = {
 }
 const ACTIONS: Record<string, string> = {
   insert: 'Création', update: 'Modification', delete: 'Suppression', status_changed: 'Changement de statut',
-  proof_changed: 'Reçu joint', answered: 'Réponse',
+  proof_changed: 'Reçu joint', answered: 'Réponse', admin_key_used: 'Clé administrateur utilisée',
 }
 const actionLabel = (action: string) => ACTIONS[action.split('.').pop() ?? ''] ?? action
 
