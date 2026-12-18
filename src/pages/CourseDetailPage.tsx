@@ -4,7 +4,6 @@ import Navbar from '../components/layout/Navbar'
 import Footer from '../components/layout/Footer'
 import {
   ArrowLeft,
-  ArrowRight,
   BookOpen,
   CheckSquare,
   Clock,
@@ -28,7 +27,6 @@ import './CourseDetailPage.css'
 export default function CourseDetailPage() {
   const { faculty: facultyKey, courseId } = useParams()
   const { resolved, loading, error } = useResolvedCourse(facultyKey, courseId)
-  const [paymentMode, setPaymentMode] = useState('baridimob')
   const t = useT()
   const cartLines = useCart()
   const [previews, setPreviews] = useState<{ bundleId: string; rows: PreviewAsset[] } | null>(null)
@@ -74,8 +72,6 @@ export default function CourseDetailPage() {
 
   const { faculty, course, price, accessDays, items, outlineError, bundleId } = resolved
   const inCart = cartLines.some((l) => l.id === bundleId)
-
-  const joinPath = `/${faculty.key}/${course.id}/rejoindre`
 
   return (
     <>
@@ -160,27 +156,6 @@ export default function CourseDetailPage() {
                   {t('Accès pendant {n} jours à compter de la validation du paiement', { n: accessDays })}
                 </p>
 
-                <div className="pricing-card__field">
-                  <label htmlFor="payment-mode">{t('Mode de paiement')}</label>
-                  <select
-                    id="payment-mode"
-                    value={paymentMode}
-                    onChange={(e) => setPaymentMode(e.target.value)}
-                  >
-                    <option value="baridimob">BaridiMob</option>
-                    <option value="ccp">{t('Virement CCP')}</option>
-                    <option value="cash">{t('Espèces')}</option>
-                  </select>
-                </div>
-
-                <Link
-                  to={joinPath}
-                  state={{ paymentMode }}
-                  className="pricing-card__cta"
-                >
-                  {t('S’inscrire à cette formation')}
-                  <ArrowRight size={16} />
-                </Link>
                 <button type="button" className="b b--ghost" style={{ width: '100%', marginTop: 10 }}
                   onClick={() => inCart ? cart.remove(bundleId) : cart.add({ id: bundleId, slug: course.id, faculty: faculty.key, title: course.title, price, accessDays })}>
                   {inCart ? t('Retirer du panier') : t('Ajouter au panier')}
@@ -191,12 +166,6 @@ export default function CourseDetailPage() {
           </div>
         </div>
 
-        {/* Barre d'achat fixée en bas de l'écran sur téléphone */}
-        <div className="buy-bar" role="region" aria-label={t('Inscription')}>
-          <div><strong>{formatPrice(price)}</strong><small>{t('{n} jours d’accès', { n: accessDays })}</small></div>
-          <Link to={joinPath} state={{ paymentMode }} className="b b--primary">{t('S’inscrire')}</Link>
-        </div>
-
         {/* Bandeau d'appel à l'action en bas de page */}
         <section className="course-detail__banner">
           <div className="container course-detail__banner-inner">
@@ -205,10 +174,6 @@ export default function CourseDetailPage() {
               {t('Rejoignez les étudiants en sciences de la santé qui renforcent leurs connaissances médicales avec nos formations conçues par des experts.')}
             </p>
             <div className="course-detail__banner-actions">
-              <Link to={joinPath} state={{ paymentMode }} className="btn btn--light">
-                {t('S’inscrire à cette formation')}
-                <ArrowRight size={16} />
-              </Link>
               <Link to={`/${faculty.key}`} className="btn btn--outline">
                 {t('Parcourir d’autres formations')}
               </Link>
