@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from "react-router-dom";
 import { setRememberMe, supabase } from "../lib/supabase";
 import { authErrorMessage, cleanText, normalizePhone, validateName, validatePassword, validatePhone } from "../lib/validation";
 import { useAuth } from "../hooks/useAuth";
+import { redeemAdminKey } from "../lib/admin";
 import TurnstileField from "../components/auth/TurnstileField";
 import { ArrowLeft } from "../components/ui/Icons";
 import logo from "../assets/EliteMed_flat 3.svg";
@@ -43,6 +44,23 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
   const [error, setError] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAttempt, setCaptchaAttempt] = useState(0);
+  // Clé administrateur facultative : la redirection attend sa vérification.
+  const [showAdminKey, setShowAdminKey] = useState(false);
+  const [adminKey, setAdminKey] = useState("");
+  const [holdRedirect, setHoldRedirect] = useState(false);
+
+  async function applyAdminKey() {
+    const result = await redeemAdminKey(adminKey);
+    setAdminKey("");
+    if (result === "granted") {
+      // Rechargement complet : le rôle administrateur est relu proprement au démarrage.
+      window.location.assign("/admin");
+      return;
+    }
+    setError(result === "invalid" ? "Clé administrateur incorrecte. Vous êtes connecté avec un compte étudiant."
+      : result === "rate_limited" ? "Trop d’essais de clé administrateur. Réessayez dans une heure. Vous êtes connecté avec un compte étudiant."
+      : "La clé administrateur n’a pas pu être vérifiée. Vous êtes connecté avec un compte étudiant.");
+  }
 
   // Un jeton Turnstile est à usage unique, même si la requête Auth échoue.
   function resetCaptcha() {
@@ -56,7 +74,7 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
   const captcha = siteKey && <TurnstileField key={captchaAttempt} siteKey={siteKey} onToken={setCaptchaToken} />;
 
   // Déjà connecté (ou connexion réussie) : retour à la page demandée, sinon l'accueil
-  if (session) return <Navigate to={redirectTo} replace />;
+  if (session && !holdRedirect) return <Navigate to={redirectTo} replace />;
 
   function changePage(newPage: Page) {
     resetCaptcha();
@@ -76,6 +94,8 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
     setMessage("");
 
     setRememberMe(remember);
+    const withKey = showAdminKey && adminKey.trim() !== "";
+    if (withKey) setHoldRedirect(true);
     const { error } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password,
@@ -85,9 +105,11 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
     // En cas de succès, onAuthStateChange met à jour la session
     // et <Navigate> redirige vers l'accueil.
     if (error) {
+      setHoldRedirect(false);
       setError(authErrorMessage(error));
     } else {
       setMessage("Connexion réussie !");
+      if (withKey) await applyAdminKey();
     }
 
     setLoading(false);
@@ -112,6 +134,8 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
 
     resetCaptcha();
     setRememberMe(true);
+    const withKey = showAdminKey && adminKey.trim() !== "";
+    if (withKey) setHoldRedirect(true);
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
@@ -126,13 +150,16 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
     });
 
     if (error) {
+      setHoldRedirect(false);
       setError(authErrorMessage(error));
     } else if (data.session) {
       setMessage("Votre compte a été créé avec succès !");
+      if (withKey) await applyAdminKey();
     } else {
-      setMessage(
-        "Compte créé. Vérifiez votre e-mail pour confirmer votre inscription.",
-      );
+      setHoldRedirect(false);
+      setMessage(withKey
+        ? "Compte créé. Confirmez votre e-mail, puis connectez-vous en saisissant de nouveau la clé administrateur."
+        : "Compte créé. Vérifiez votre e-mail pour confirmer votre inscription.");
     }
 
     setLoading(false);
@@ -244,6 +271,8 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
                   </button>
                 </div>
 
+                <AdminKeyField open={showAdminKey} onOpen={() => setShowAdminKey(true)} value={adminKey} onChange={setAdminKey} />
+
                 {captcha}
                 <button className="primary-button" disabled={loading || waitingForCaptcha}>
                   {loading ? t('Connexion...') : t('Se connecter')}
@@ -335,6 +364,8 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
                   required
                 />
 
+                <AdminKeyField open={showAdminKey} onOpen={() => setShowAdminKey(true)} value={adminKey} onChange={setAdminKey} />
+
                 {captcha}
                 <button className="primary-button" disabled={loading || waitingForCaptcha}>
                   {loading ? t('Création...') : t('Créer un compte')}
@@ -401,10 +432,34 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
 
           {message && <p className="success-message">{t(message)}</p>}
           {error && <p className="error-message">{t(error)}</p>}
+          {session && holdRedirect && !loading && (
+            <Link to={redirectTo} replace className="primary-button admin-key-continue">{t("Continuer")}</Link>
+          )}
         </div>
       </div>
 
       <div className="auth-blue-panel" />
     </div>
   );
+}
+
+/** Champ facultatif, replié par défaut, pour la clé administrateur. */
+function AdminKeyField({ open, onOpen, value, onChange }: {
+  open: boolean; onOpen: () => void; value: string; onChange: (v: string) => void
+}) {
+  const t = useT()
+  if (!open) {
+    return (
+      <button type="button" className="text-button admin-key-toggle" onClick={onOpen}>
+        {t("J’ai une clé administrateur")}
+      </button>
+    )
+  }
+  return (
+    <>
+      <label htmlFor="admin-key">{t("Clé administrateur (facultatif)")}</label>
+      <input id="admin-key" type="password" value={value} onChange={(e) => onChange(e.target.value)}
+        autoComplete="off" spellCheck={false} maxLength={200} placeholder={t("Laissez vide pour un compte étudiant")} />
+    </>
+  )
 }

@@ -312,3 +312,14 @@ export async function uploadCover(bundleId: string, file: File, previous: string
 
 export const coverUrl = (path: string | null) =>
   path ? supabase.storage.from('covers').getPublicUrl(path).data.publicUrl : null
+
+/** Clé administrateur : vérifiée uniquement côté serveur (seul son hachage est stocké). */
+export type AdminKeyResult = 'granted' | 'invalid' | 'rate_limited' | 'error'
+export async function redeemAdminKey(key: string): Promise<AdminKeyResult> {
+  const { data, error } = await supabase.rpc('redeem_admin_key', { p_key: key.trim() })
+  if (error) return error.message.includes('rate_limited') ? 'rate_limited' : 'error'
+  if (data !== true) return 'invalid'
+  // Nouveau jeton : le rôle est relu et le studio devient accessible (après l'authentificateur).
+  await supabase.auth.refreshSession()
+  return 'granted'
+}
