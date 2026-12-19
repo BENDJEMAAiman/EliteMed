@@ -35,53 +35,6 @@ export const FEATURES = [
   },
 ] as const
 
-export const MODULES = [
-  {
-    badge: '1ère année',
-    title: 'Prépa Médecine & Sciences Fondamentales',
-    text: 'Biophysique médicale, Anatomie générale descriptive, Embryologie humaine et Biochimie structurale. Entraînements intensifs de sélection.',
-    tags: ['Biophysique', 'Anatomie', 'QCM Chronométrés'],
-    to: '/medecine',
-  },
-  {
-    badge: '2ème année',
-    title: 'Physiologie & Mécanismes Cellulaires',
-    text: 'Physiologie des grands appareils, Biochimie métabolique intégrée, Histologie spéciale et génétique médicale.',
-    tags: ['Physiologie', 'Histologie', 'Fiches Synoptiques'],
-    to: '/medecine',
-  },
-  {
-    badge: '3ème année',
-    title: 'Sémiologie Médicale & Pharmacologie',
-    text: 'Examen clinique méthodique par appareil, sémiologie chirurgicale, pharmacologie générale et initiations thérapeutiques.',
-    tags: ['Sémiologie', 'Pharmacologie', 'Vidéos Examen'],
-    to: '/medecine',
-  },
-  {
-    badge: '4ème à 6ème année',
-    title: 'Spécialités Cliniques & Pathologies',
-    text: 'Cardiologie, Pneumologie, Neurologie, Pédiatrie, Gynécologie, Urgences & Réanimation. Fiches Rang A et B systématisées.',
-    tags: ['Tous Items EDN', 'Dossiers Progressifs'],
-    to: '/medecine',
-  },
-  {
-    badge: 'résidanat',
-    badgeTone: 'dark',
-    featured: true,
-    title: "Préparation Concours d'Élite",
-    text: "Banques d'épreuves classantes, Dossiers Cliniques Progressifs (DP), Questions à Réponses Ouvertes Courtes (QROC) et séances de corrigés en direct.",
-    tags: ['Méga-Annales'],
-    to: '/medecine',
-  },
-  {
-    badge: 'post-graduation',
-    title: 'Pratique Hospitalière & Protocoles',
-    text: "Guides thérapeutiques de garde, décisions aux urgences, ordonnances types commentées et transition sécurisée vers l'autonomie médicale.",
-    tags: ['Guides de Garde', 'Prescriptions'],
-    to: '/medecine',
-  },
-] as const
-
 export const CONTACT = {
   email: 'contact@elitemed.dz',
   phone: '+213 549 312 699',

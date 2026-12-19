@@ -4,7 +4,6 @@ import { fetchPublishedCourse, isFreeNow, type CatalogCourse } from '../lib/cour
 import { supabase } from '../lib/supabase'
 
 export function presentCourse(row: CatalogCourse, faculty: FacultyKey) {
-  const editorial = FACULTIES[faculty].courses.find((course) => course.id === row.slug)
   const yearLabel = row.year_label || row.target_years.join(' · ')
   const yearNumbers = row.target_years.length
     ? row.target_years.flatMap((label) => label.match(/\d+/g) ?? []).map(Number)
@@ -14,9 +13,9 @@ export function presentCourse(row: CatalogCourse, faculty: FacultyKey) {
     for (let year = first + 1; year < last && year <= FACULTIES[faculty].yearCount; year++) yearNumbers.push(year)
   }
   return {
-    id: row.slug, title: row.title, text: row.description || editorial?.text || '',
-    yearLabel, years: yearNumbers, level: editorial?.level, tags: editorial?.tags ?? [],
-    featured: editorial?.featured, highlight: editorial?.highlight, price: row.price,
+    id: row.slug, title: row.title, text: row.description || '',
+    yearLabel, years: yearNumbers, level: undefined, tags: [] as string[],
+    featured: false, highlight: undefined, price: row.price,
     free: isFreeNow(row),
   }
 }
