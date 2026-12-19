@@ -8,6 +8,8 @@ The project is built with **React + TypeScript + Vite** on the frontend and **Su
 
 [![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/bendjemaaiman/elitemed?utm_source=readme&utm_medium=badge)
 
+[![Architecture diagram of bendjemaaiman/elitemed](https://gitdiagram.com/bendjemaaiman/elitemed/diagram.png)](https://gitdiagram.com/bendjemaaiman/elitemed?utm_source=readme&utm_medium=picture)
+
 - Email / password and Google sign-in, signup with email confirmation, password reset, "stay signed in"
 - Public catalogue by faculty (Médecine, Pharmacie, Médecine dentaire) and course detail pages
 - Orders with manual payment (CCP, BaridiMob, cash) and receipt upload or WhatsApp/Telegram declaration
