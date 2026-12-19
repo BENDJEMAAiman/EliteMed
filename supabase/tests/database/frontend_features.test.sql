@@ -93,6 +93,8 @@ select pg_temp.tap((select admin_reply like 'Le PDF%' from public.support_reques
 reset role;
 
 -- F3 testimonials -------------------------------------------------------------------------------------------
+-- The sample testimonials are removed by a later migration, so the test brings its own.
+insert into public.testimonials (author_name, quote, position) values ('Yasmine B.','Témoignage de test un',1), ('Amine K.','Témoignage de test deux',2), ('Douaa B.','Témoignage de test trois',3);
 update public.testimonials set is_published=false where author_name='Amine K.';
 set local role anon;
 select pg_temp.tap((select count(*)=2 from public.testimonials), 'visitors see published testimonials only');

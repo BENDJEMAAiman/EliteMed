@@ -82,27 +82,6 @@ export const MODULES = [
   },
 ] as const
 
-export const TESTIMONIALS = [
-  {
-    quote:
-      'Les arbres de décision en cardiologie et pneumologie ont rendu les révisions beaucoup plus structurées pour l’examen de fin d’année.',
-    name: 'Yasmine B.',
-    role: ' 5ème Année de médecine, Cardiologie',
-  },
-  {
-    quote:
-      'Ce que j’ai le plus apprécié, c’est la clarté des explications. Les corrigés détaillés m’ont permis d’aborder les épreuves théoriques avec confiance.',
-    name: 'Amine K.',
-    role: '6ème Année de médecine, Résidanat',
-  },
-  {
-    quote:
-      'Un tutorat sérieux et bien pensé : des cours clairs, des annales corrigées et un contenu validé qui fait gagner un temps précieux.',
-    name: 'Douaa B.',
-    role: '5ème Année de médecine, Pneumologie',
-  },
-] as const
-
 export const CONTACT = {
   email: 'contact@elitemed.dz',
   phone: '+213 549 312 699',

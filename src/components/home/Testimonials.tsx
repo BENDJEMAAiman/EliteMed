@@ -1,30 +1,27 @@
 import { useEffect, useState } from 'react'
-import { TESTIMONIALS } from '../../data/home'
 import Reveal from '../ui/Reveal'
 import { Star } from '../ui/Icons'
 import { useT } from '../../i18n/useT'
 import { fetchTestimonials } from '../../lib/testimonials'
 import StackedDeck from '../ui/StackedDeck'
+import EmptyState from '../ui/EmptyState'
 
 interface Card { name: string; role: string; quote: string; rating: number }
 
-const FALLBACK: Card[] = TESTIMONIALS.map((t) => ({ name: t.name, role: t.role.trim(), quote: t.quote, rating: 5 }))
-
-/** Témoignages gérés depuis le studio (table testimonials) ; les textes d'origine servent de secours. */
+/** Témoignages gérés depuis le studio (table testimonials). Aucun texte de secours : sans témoignage, un état vide s'affiche. */
 export default function Testimonials() {
   const t = useT()
-  const [cards, setCards] = useState<Card[]>(FALLBACK)
+  const [cards, setCards] = useState<Card[] | null>(null)
 
   useEffect(() => {
     let active = true
     fetchTestimonials().then(({ data, error }) => {
-      if (!active || error) return
+      if (!active) return
+      if (error) { setCards([]); return }
       setCards(data.filter((r) => r.is_published).map((r) => ({ name: r.author_name, role: r.author_role, quote: r.quote, rating: r.rating })))
     })
     return () => { active = false }
   }, [])
-
-  if (cards.length === 0) return null
 
   return (
     <section className="testimonials">
@@ -34,6 +31,10 @@ export default function Testimonials() {
           <p className="section-sub">{t("Témoignages et métriques réelles d'étudiants")}</p>
         </Reveal>
 
+        {cards === null ? null : cards.length === 0 ? (
+          <EmptyState compact sticker="reviews" title={t('Aucun témoignage pour l’instant')}
+            text={t('Les retours de nos étudiants apparaîtront ici.')} />
+        ) : (
         <Reveal className="testimonials__deck">
           <StackedDeck label={t('Témoignages')} items={cards.map((c, i) => (
             <div key={c.name + i} className="testimonial is-visible">
@@ -50,6 +51,7 @@ export default function Testimonials() {
             </div>
           ))} />
         </Reveal>
+        )}
       </div>
     </section>
   )

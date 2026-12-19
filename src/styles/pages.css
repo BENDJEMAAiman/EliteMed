@@ -136,3 +136,9 @@ strong.free-tag { padding: 2px 8px; border-radius: 6px; }
 .review-card__actions { display: flex; gap: 14px; }
 .review-card svg { width: 22px; height: 22px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .15)); }
 .review-card__avatar { font-size: 16px; }
+
+.review-locked {
+  margin: 0 0 14px; padding: 10px 14px; border-radius: 10px;
+  background: #f1f5fd; color: #42526e; font-size: 14px;
+  border-inline-start: 3px solid #0b3d91;
+}

@@ -13,7 +13,7 @@
 -- KEEPS
 --   * the database structure, functions, security rules and migrations
 --   * reference data: years, specialities, modules
---   * app settings, the admin key, testimonials
+--   * app settings and the admin key
 --   * the accounts listed in keep_emails (keep at least one admin!)
 --
 -- FILES: the files themselves (course PDFs and videos, covers, payment receipts) are not
@@ -45,7 +45,7 @@ truncate table
   public.support_requests, public.entitlements, public.order_items, public.orders,
   public.panier, public.review, public.bundle_reviews, public.logs,
   public.item_assets, public.bundle_items, public.bundle_targets, public.bundles,
-  public.admin_invites, public.students,
+  public.admin_invites, public.students, public.testimonials,
   public.archive_logs, public.archive_orders, public.archive_resources, public.archive_review,
   elitemed_private.admin_key_attempts
   restart identity;

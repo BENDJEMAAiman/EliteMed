@@ -906,4 +906,10 @@ export const AR: Record<string, string> = {
   "étudiants inscrits": "طالبًا مسجّلًا",
   "← Retour aux formations": "→ العودة إلى التكوينات",
   "← Retour à la page de connexion": "→ العودة إلى صفحة تسجيل الدخول",
+  "Aucun témoignage pour l’instant": "لا توجد شهادات بعد",
+  "Les retours de nos étudiants apparaîtront ici.": "ستظهر هنا آراء طلابنا.",
+  "Écrire le premier avis": "اكتب أول رأي",
+  "Les administrateurs ne publient pas d’avis : ils les modèrent depuis le studio.": "لا ينشر المسؤولون آراء، بل يراجعونها من الاستوديو.",
+  "Seuls les étudiants inscrits à cette formation peuvent publier un avis.": "يمكن فقط للطلاب المسجلين في هذا التكوين نشر رأي.",
+  "Connectez-vous avec un compte inscrit à cette formation pour publier un avis.": "سجّل الدخول بحساب مسجّل في هذا التكوين لنشر رأي.",
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import EmptyState from '../ui/EmptyState'
 import { StarInput, Stars } from '../ui/Stars'
@@ -14,7 +14,7 @@ import StackedDeck from '../ui/StackedDeck'
 /** Avis des étudiants sur une formation ; seuls les étudiants qui y ont accès peuvent en écrire un. */
 export default function CourseReviews({ bundleId }: { bundleId: string }) {
   const t = useT()
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   const [reviews, setReviews] = useState<PublicReview[] | null>(null)
   const [canReview, setCanReview] = useState(false)
   const [mine, setMine] = useState<{ rating: number; comment: string } | null>(null)
@@ -34,18 +34,18 @@ export default function CourseReviews({ bundleId }: { bundleId: string }) {
         : [{ allowed: false }, null]
       if (!active) return
       setReviews(data)
-      setCanReview(access.allowed || own !== null)
+      setCanReview((access.allowed && !isAdmin) || own !== null)
       setMine(own)
       if (own) { setRating(own.rating); setComment(own.comment) }
     })()
     return () => { active = false }
-  }, [bundleId, user, version])
+  }, [bundleId, user, isAdmin, version])
 
   async function submit() {
     if (!user || rating < 1) { setNote({ kind: 'err', text: 'Choisissez une note de 1 à 5 étoiles.' }); return }
     const { error } = await saveMyReview(bundleId, user.id, rating, comment.trim().slice(0, 1000), mine !== null)
     if (error) { setNote({ kind: 'err', text: dbErrorMessage(error) }); return }
-    setEditing(false); setNote({ kind: 'ok', text: 'Merci, votre avis est publié.' })
+    setEditing(false); setOpen(false); setNote({ kind: 'ok', text: 'Merci, votre avis est publié.' })
     load()
   }
 
@@ -57,13 +57,25 @@ export default function CourseReviews({ bundleId }: { bundleId: string }) {
   }
 
   const average = averageRating(reviews ?? [])
-  const showForm = canReview && (editing || !mine)
+  const [open, setOpen] = useState(false)
+  const showForm = canReview && (editing || (!mine && open))
+
+  // Bouton toujours visible en haut de la section ; ce qu'il fait dépend de qui regarde.
+  let headAction: ReactNode = null
+  if (!user) headAction = <Link to="/connexion" className="b b--primary b--sm">{t('Donner mon avis')}</Link>
+  else if (canReview && mine && !editing) headAction = <button type="button" className="b b--ghost b--sm" onClick={() => setEditing(true)}>{t('Modifier mon avis')}</button>
+  else if (canReview && !mine && !open) headAction = <button type="button" className="b b--primary b--sm" onClick={() => setOpen(true)}>{t('Donner mon avis')}</button>
+  const lockedNote = user && !canReview
+    ? (isAdmin ? t('Les administrateurs ne publient pas d’avis : ils les modèrent depuis le studio.') : t('Seuls les étudiants inscrits à cette formation peuvent publier un avis.'))
+    : !user ? t('Connectez-vous avec un compte inscrit à cette formation pour publier un avis.') : null
 
   return (
     <section className="detail-card" aria-label={t('Avis des étudiants')}>
       <div className="detail-card__head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <h2>{t('Avis des étudiants')}</h2>
+        {headAction}
       </div>
+      {lockedNote && <p className="review-locked" role="note">{lockedNote}</p>}
 
       {reviews && reviews.length > 0 && <RatingSummary reviews={reviews} average={average} />}
 
@@ -76,7 +88,7 @@ export default function CourseReviews({ bundleId }: { bundleId: string }) {
           </label>
           <div className="btn-row">
             <button type="button" className="b b--primary" onClick={submit}>{t('Publier')}</button>
-            {mine && <button type="button" className="b b--ghost" onClick={() => setEditing(false)}>{t('Annuler')}</button>}
+            <button type="button" className="b b--ghost" onClick={() => { setEditing(false); setOpen(false) }}>{t('Annuler')}</button>
           </div>
         </div>
       )}
@@ -85,7 +97,9 @@ export default function CourseReviews({ bundleId }: { bundleId: string }) {
       {reviews === null ? <p role="status">{t('Chargement…')}</p> : reviews.length === 0 ? (
         <EmptyState compact sticker="reviews" title={t('Aucun avis pour l’instant')}
           text={canReview ? t('Soyez le premier à partager votre expérience avec cette formation.') : t('Les étudiants inscrits pourront partager leur expérience ici.')}
-          action={!user ? <Link to="/connexion" className="b b--ghost b--sm">{t('Se connecter pour donner un avis')}</Link> : undefined} />
+          action={canReview && !mine && !open
+            ? <button type="button" className="b b--primary b--sm" onClick={() => setOpen(true)}>{t('Écrire le premier avis')}</button>
+            : undefined} />
       ) : (
         <StackedDeck label={t('Avis des étudiants')} items={reviews.map((r, i) => (
           <article key={i} className="review-card">
