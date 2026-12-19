@@ -6,6 +6,7 @@ import { authErrorMessage, validatePassword } from "../lib/validation";
 import logo from "../assets/logo.png";
 import "./AuthPage.css";
 import { useT } from '../i18n/useT'
+import AuthBackdrop from "../components/auth/AuthBackdrop";
 
 const MIN_LENGTH = 8;
 
@@ -61,6 +62,7 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="auth-page">
+      <AuthBackdrop />
       <div className="auth-panel">
         <div className="auth-card">
           <Link to="/" aria-label={t('Retour à l\'accueil')}>
@@ -143,7 +145,6 @@ export default function ResetPasswordPage() {
         </div>
       </div>
 
-      <div className="auth-blue-panel" />
     </div>
   );
 }

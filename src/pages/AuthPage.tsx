@@ -10,6 +10,7 @@ import logo from "../assets/logo.png";
 import resetImage from "../assets/reset_password.svg";
 import "./AuthPage.css";
 import { useT } from '../i18n/useT'
+import AuthBackdrop from "../components/auth/AuthBackdrop";
 
 type Page = "login" | "signup" | "forgot";
 
@@ -203,6 +204,7 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
 
   return (
     <div className="auth-page">
+      <AuthBackdrop />
       <div className="auth-panel">
         <div className="auth-card">
           {page !== "forgot" && (
@@ -438,7 +440,6 @@ export default function AuthPage({ initialPage = "login" }: { initialPage?: Page
         </div>
       </div>
 
-      <div className="auth-blue-panel" />
     </div>
   );
 }
