@@ -112,3 +112,27 @@
 
 /* Inversions pour l'arabe (droite à gauche) */
 [dir='rtl'] .icon-dir { transform: scaleX(-1); }
+
+/* Formation en période gratuite */
+.free-tag { background: #d9f2e1 !important; color: #176b37 !important; }
+strong.free-tag { padding: 2px 8px; border-radius: 6px; }
+.pricing-card__was { font-size: 0.55em; color: #8a97ab; font-weight: 500; }
+
+/* Avis des étudiants en pile de cartes */
+.review-card {
+  display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 22px 20px;
+  text-align: center; background: #fff; border: 1px solid #e3e6ee; border-radius: 14px; color: var(--yellow, #f5b301);
+}
+.review-card__text { margin: 0; color: #3b4a60; font-size: 15px; line-height: 1.65; font-style: italic; white-space: pre-line; overflow-wrap: anywhere; }
+.review-card__text--empty { color: var(--muted); font-style: normal; font-size: 14px; }
+.review-card footer { display: flex; align-items: center; gap: 10px; margin-top: auto; text-align: start; }
+.review-card footer > span:last-child { display: flex; flex-direction: column; }
+.review-card footer strong { color: var(--ink); font-size: 15px; }
+.review-card footer small { color: var(--muted); font-size: 12.5px; }
+.review-card__avatar {
+  display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--navy); color: var(--yellow, #f5b301); font-weight: 800;
+}
+.review-card__actions { display: flex; gap: 14px; }
+.review-card svg { width: 22px; height: 22px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .15)); }
+.review-card__avatar { font-size: 16px; }

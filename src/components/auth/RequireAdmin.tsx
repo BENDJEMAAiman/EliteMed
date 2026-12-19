@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
-import AdminMfaGate from './AdminMfaGate'
 
 /** Réserve une page aux administrateurs. */
 export default function RequireAdmin({ children }: { children: ReactNode }) {
@@ -17,5 +16,5 @@ export default function RequireAdmin({ children }: { children: ReactNode }) {
   if (!session) return <Navigate to="/connexion" replace />
   if (!isAdmin) return <Navigate to="/" replace />
 
-  return <AdminMfaGate key={session.user.id} token={session.access_token}>{children}</AdminMfaGate>
+  return <>{children}</>
 }

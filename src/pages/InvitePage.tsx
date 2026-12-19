@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import Navbar from '../components/layout/Navbar'
 import Footer from '../components/layout/Footer'
 import EmptyState from '../components/ui/EmptyState'
@@ -30,8 +30,8 @@ export default function InvitePage() {
         <div className="container">
           {state === 'ok' ? (
             <EmptyState sticker="queue" title={t('Vous êtes administrateur')}
-              text={t('Déconnectez-vous puis reconnectez-vous : le studio vous demandera de configurer la double authentification.')}
-              action={<Link to="/admin" className="b b--primary">{t('Ouvrir le studio')}</Link>} />
+              text={t('Le studio d’administration est maintenant accessible depuis votre compte.')}
+              action={<a href="/admin" className="b b--primary">{t('Ouvrir le studio')}</a>} />
           ) : !/^[0-9a-f]{64}$/.test(token) || state === 'err' ? (
             <EmptyState sticker="locked" title={t('Invitation invalide ou expirée')} text={t('Demandez un nouveau lien à un administrateur.')} />
           ) : (

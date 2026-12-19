@@ -6,11 +6,12 @@ import EmptyState from '../components/ui/EmptyState'
 import { useAuth } from '../hooks/useAuth'
 import { useT } from '../i18n/useT'
 import { cart, cartTotal, useCart } from '../lib/cart'
-import { createEnrollment, fetchCurrentEntitlements, formatPrice, PAYMENT_LABELS, type PaymentMethod } from '../lib/enrollments'
+import { createEnrollment, fetchCurrentEntitlements, PAYMENT_LABELS, type PaymentMethod } from '../lib/enrollments'
 import { fetchProfile } from '../lib/account'
 import { dbErrorMessage } from '../lib/errors'
 import '../styles/home.css'
 import '../styles/pages.css'
+import Price from '../components/ui/Price'
 
 export default function CartPage() {
   const t = useT()
@@ -67,7 +68,7 @@ export default function CartPage() {
                       {owned.includes(l.id) && <div><span className="tag tag--ok">{t('Déjà dans votre bibliothèque')}</span></div>}
                     </div>
                     <div className="list-row__side">
-                      <strong>{formatPrice(l.price)}</strong>
+                      <strong><Price value={l.price} /></strong>
                       <button type="button" className="b b--ghost b--sm" onClick={() => cart.remove(l.id)}>{t('Retirer')}</button>
                     </div>
                   </li>
@@ -75,8 +76,8 @@ export default function CartPage() {
               </ul>
               <aside className="panel">
                 <h2>{t('Récapitulatif')}</h2>
-                <div className="summary-row"><span>{t('{n} formation(s)', { n: payable.length })}</span><span>{formatPrice(cartTotal(payable))}</span></div>
-                <div className="summary-row summary-row--total"><span>{t('Total')}</span><span>{formatPrice(cartTotal(payable))}</span></div>
+                <div className="summary-row"><span>{t('{n} formation(s)', { n: payable.length })}</span><span><Price value={cartTotal(payable)} /></span></div>
+                <div className="summary-row summary-row--total"><span>{t('Total')}</span><span><Price value={cartTotal(payable)} /></span></div>
                 <label className="field" style={{ marginTop: 14 }}><span>{t('Mode de paiement')}</span>
                   <select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
                     {(Object.keys(PAYMENT_LABELS) as PaymentMethod[]).map((m) => <option key={m} value={m}>{t(PAYMENT_LABELS[m])}</option>)}

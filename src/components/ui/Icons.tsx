@@ -109,6 +109,18 @@ export const Instagram = (p: IconProps) => (
     <path d="M17.5 6.5h.01" />
   </Base>
 )
+export const Telegram = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6.1 1.9l4.7 1.5 1.8 5.6c.2.7 1.1.9 1.6.4l2.7-2.5 4.9 3.6c.6.4 1.4.1 1.6-.6L22.9 5.9c.2-1-.6-1.8-1.4-1.4z" />
+    <path d="m7.6 15.1 10.2-7.3-7.6 8.6" />
+  </Base>
+)
+export const Youtube = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M2.5 17a24.1 24.1 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.6 49.6 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.1 24.1 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.6 49.6 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
+    <path d="m10 15 5-3-5-3z" />
+  </Base>
+)
 export const Star = ({ size = 20, ...rest }: IconProps) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...rest}>
     <path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z" />

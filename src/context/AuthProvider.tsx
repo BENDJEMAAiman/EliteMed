@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
+import { claimFreeBundles } from "../lib/courses";
+
+// Formations gratuites déjà réclamées pendant ce chargement de page, par compte.
+const claimed = new Set<string>();
 import { AuthContext, type AuthContextValue } from "./AuthContext";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -28,6 +32,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const uid = session?.user.id;
+
+  // À la connexion, les formations en période gratuite sont données directement (sans panier ni paiement).
+  useEffect(() => {
+    if (!uid || claimed.has(uid)) return;
+    claimed.add(uid);
+    void claimFreeBundles();
+  }, [uid]);
 
   useEffect(() => {
     if (!uid) return;

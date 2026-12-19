@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { FACULTIES, type FacultyKey } from '../data/formations'
-import { fetchPublishedCourse, type CatalogCourse } from '../lib/courses'
+import { fetchPublishedCourse, isFreeNow, type CatalogCourse } from '../lib/courses'
 import { supabase } from '../lib/supabase'
 
 export function presentCourse(row: CatalogCourse, faculty: FacultyKey) {
@@ -17,6 +17,7 @@ export function presentCourse(row: CatalogCourse, faculty: FacultyKey) {
     id: row.slug, title: row.title, text: row.description || editorial?.text || '',
     yearLabel, years: yearNumbers, level: editorial?.level, tags: editorial?.tags ?? [],
     featured: editorial?.featured, highlight: editorial?.highlight, price: row.price,
+    free: isFreeNow(row),
   }
 }
 
@@ -54,6 +55,7 @@ export function useResolvedCourse(facultyKey: string | undefined, courseId: stri
     resolved: {
       faculty, course: presentCourse(catalogCourse, faculty.key), price: catalogCourse.price,
       bundleId: catalogCourse.id, accessDays: catalogCourse.access_days,
+      freeUntil: isFreeNow(catalogCourse) ? catalogCourse.free_until ?? null : null,
       items: currentResult?.items ?? [], outlineError: currentResult?.outlineError ?? '',
     },
     loading, error,

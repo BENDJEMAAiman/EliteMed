@@ -4,6 +4,7 @@ import Reveal from '../ui/Reveal'
 import { Star } from '../ui/Icons'
 import { useT } from '../../i18n/useT'
 import { fetchTestimonials } from '../../lib/testimonials'
+import StackedDeck from '../ui/StackedDeck'
 
 interface Card { name: string; role: string; quote: string; rating: number }
 
@@ -33,9 +34,9 @@ export default function Testimonials() {
           <p className="section-sub">{t("Témoignages et métriques réelles d'étudiants")}</p>
         </Reveal>
 
-        <div className="testimonials__grid">
-          {cards.map((c, i) => (
-            <Reveal key={c.name + i} delay={i * 120} className="testimonial">
+        <Reveal className="testimonials__deck">
+          <StackedDeck label={t('Témoignages')} items={cards.map((c, i) => (
+            <div key={c.name + i} className="testimonial is-visible">
               <div className="testimonial__stars" aria-label={t('{n} étoiles sur 5', { n: c.rating })}>
                 {Array.from({ length: 5 }).map((_, s) => (
                   <Star key={s} size={20} style={{ animationDelay: `${i * 120 + s * 70}ms`, opacity: s < c.rating ? 1 : 0.25 }} />
@@ -46,9 +47,9 @@ export default function Testimonials() {
                 <span className="testimonial__avatar" aria-hidden="true">{initials(c.name)}</span>
                 <div><strong>{c.name}</strong><span>{t(c.role)}</span></div>
               </div>
-            </Reveal>
-          ))}
-        </div>
+            </div>
+          ))} />
+        </Reveal>
       </div>
     </section>
   )

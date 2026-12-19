@@ -12,7 +12,6 @@ import {
   fetchLibrary,
   canAttach,
   formatDate,
-  formatPrice,
   type Enrollment,
   type EnrollmentStatus,
 } from '../lib/enrollments'
@@ -20,6 +19,7 @@ import { fetchMyProgress, viewerPath, type CourseProgress } from '../lib/courses
 import '../styles/home.css'
 import '../styles/pages.css'
 import './DashboardPage.css'
+import Price from '../components/ui/Price'
 
 type Filter = 'all' | EnrollmentStatus
 
@@ -194,7 +194,7 @@ export default function DashboardPage() {
                     </h2>
                   </div>
                   <div className="student-dash__card-side">
-                    <span className="student-dash__price">{formatPrice(e.price)}</span>
+                    <span className="student-dash__price"><Price value={e.price} /></span>
                     {canAttach(e) && (
                       <Link
                         to={`/paiement/${e.id}`}

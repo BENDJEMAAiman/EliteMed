@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Navbar from '../components/layout/Navbar'
 import Footer from '../components/layout/Footer'
-import { BadgeCheck, Clock, Receipt } from '../components/ui/Icons'
-import { STATUS_LABELS, formatDate, formatPrice, type EnrollmentStatus } from '../lib/enrollments'
+import { ArrowRight, PlusSquare, Receipt } from '../components/ui/Icons'
+import { STATUS_LABELS, fetchOrdersToVerify, formatDate, formatPrice, receiptText, type Enrollment, type EnrollmentStatus } from '../lib/enrollments'
 import {
   fetchAuditLog,
   fetchProfileNames,
@@ -23,6 +23,7 @@ import '../styles/pages.css'
 import AdminNav from '../components/admin/AdminNav'
 import InvitesPanel from '../components/admin/InvitesPanel'
 import { useT } from '../i18n/useT'
+import Price from '../components/ui/Price'
 
 const statusLabel = (s: unknown): string =>
   typeof s === 'string' && s in STATUS_LABELS ? STATUS_LABELS[s as EnrollmentStatus] : String(s ?? '')
@@ -55,6 +56,7 @@ export default function AdminStudioPage() {
   const [names, setNames] = useState<Record<string, string>>({})
   const [sharing, setSharing] = useState<SharingSignal[]>([])
   const [loading, setLoading] = useState(true)
+  const [toVerify, setToVerify] = useState<{ rows: Enrollment[]; count: number } | null>(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -64,8 +66,9 @@ export default function AdminStudioPage() {
   useEffect(() => {
     let active = true
     ;(async () => {
-      const [s, u, a, sh] = await Promise.all([fetchStudioStats(), fetchUsersOverview(), fetchAuditLog(8), fetchSharingSignals()])
+      const [s, u, a, sh, v] = await Promise.all([fetchStudioStats(), fetchUsersOverview(), fetchAuditLog(8), fetchSharingSignals(), fetchOrdersToVerify()])
       if (!active) return
+      setToVerify({ rows: v.data, count: v.count })
       // Le signal de partage est facultatif : son échec ne masque pas le reste du studio.
       setSharing(sh.data)
 
@@ -107,44 +110,64 @@ export default function AdminStudioPage() {
             </p>
           )}
 
-          {/* Raccourcis */}
-          <section className="studio__shortcuts" aria-label={t('Raccourcis')}>
-            <Link to="/admin/catalogue" className="studio-shortcut">
-              <Receipt size={20} />
-              <span>
-                <strong>{t('Gérer le catalogue')}</strong>
-                <small>{t('Prix, niveaux et visibilité des formations')}</small>
-              </span>
-            </Link>
-            <Link to="/admin/inscriptions" className="studio-shortcut studio-shortcut--primary">
-              <Clock size={20} />
-              <span>
-                <strong>{t('{n} demande(s) à traiter', { n: stats ? stats.pending : '—' })}</strong>
-                <small>{t('Ouvrir la file d’inscriptions')}</small>
-              </span>
-            </Link>
-            <Link to="/admin/inscriptions" className="studio-shortcut">
-              <Receipt size={20} />
-              <span>
-                <strong>{t('{n} reçu(s) à vérifier', { n: stats ? stats.confirmed : '—' })}</strong>
-                <small>{t('Confirmer les paiements')}</small>
-              </span>
-            </Link>
-            <Link to="/" className="studio-shortcut">
-              <BadgeCheck size={20} />
-              <span>
-                <strong>{t('Voir le site public')}</strong>
-                <small>{t('Tel que les étudiants le voient')}</small>
-              </span>
-            </Link>
+          {/* Les deux actions principales : vérifier les paiements, créer une formation */}
+          <section className="studio__priority" aria-label={t('Actions principales')}>
+            <div className="priority-card priority-card--pay">
+              <div className="priority-card__head">
+                <span className="priority-card__icon"><Receipt size={22} /></span>
+                <div>
+                  <h2>{t('Paiements à vérifier')}</h2>
+                  <p>{stats ? t('{n} demande(s) attendent encore un reçu', { n: stats.pending }) : ''}</p>
+                </div>
+                <strong className="priority-card__count">{toVerify ? toVerify.count : '—'}</strong>
+              </div>
+              {toVerify && toVerify.rows.length > 0 ? (
+                <ul className="priority-list">
+                  {toVerify.rows.map((o) => (
+                    <li key={o.id}>
+                      <span>
+                        <strong>{o.student_name?.trim() || t('Compte supprimé')}</strong>
+                        <small>{o.course_title}</small>
+                      </span>
+                      <span className="priority-list__meta">
+                        <Price value={o.price} />
+                        <small>{t(receiptText(o.proof_channel, o.status))} · {formatDate(o.created_at)}</small>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="priority-card__empty">{toVerify ? t('Aucun paiement à vérifier. Tout est à jour.') : t('Chargement…')}</p>
+              )}
+              <Link to="/admin/inscriptions" className="priority-card__cta">
+                {toVerify && toVerify.count > 0 ? t('Vérifier les paiements') : t('Ouvrir les inscriptions')} <ArrowRight size={16} />
+              </Link>
+            </div>
+
+            <div className="priority-card priority-card--create">
+              <div className="priority-card__head">
+                <span className="priority-card__icon"><PlusSquare size={22} /></span>
+                <div>
+                  <h2>{t('Nouvelle formation')}</h2>
+                  <p>{t('Détails, prix, couverture, chapitres et fichiers sur une seule page, créés en un clic.')}</p>
+                </div>
+              </div>
+              <Link to="/admin/contenu/nouveau" className="priority-card__cta priority-card__cta--light">
+                {t('Créer une formation')} <ArrowRight size={16} />
+              </Link>
+              <div className="priority-card__links">
+                <Link to="/admin/catalogue">{t('Gérer le catalogue')}</Link>
+                <Link to="/">{t('Voir le site public')}</Link>
+              </div>
+            </div>
           </section>
 
           {/* Compteurs */}
           <section className="studio__tiles" aria-label={t('Chiffres clés')}>
             <div className="studio-tile">
               <span>{t('Chiffre d’affaires')}</span>
-              <strong>{stats ? formatPrice(stats.revenue_total) : '—'}</strong>
-              <small>{stats ? t('{amount} sur 30 jours', { amount: formatPrice(stats.revenue_30d) }) : ''}</small>
+              <strong>{stats ? <Price value={stats.revenue_total} /> : '—'}</strong>
+              <small translate="no">{stats ? t('{amount} sur 30 jours', { amount: formatPrice(stats.revenue_30d) }) : ''}</small>
             </div>
             <div className="studio-tile">
               <span>{t('Inscriptions payées')}</span>

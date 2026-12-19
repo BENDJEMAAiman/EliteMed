@@ -62,8 +62,8 @@ select pg_temp.session_for(1,'aal2');
 select pg_temp.tap(pg_temp.raises($q$select * from public.admin_list_bundle_assets(pg_temp.test_id(10))$q$,'42501','administrator'),
   'a student with an AAL2 session still cannot list bundle assets');
 select pg_temp.session_for(2,'aal1');
-select pg_temp.tap(pg_temp.raises($q$select * from public.admin_list_bundle_assets(pg_temp.test_id(10))$q$,'42501','administrator'),
-  'an admin at AAL1 cannot list bundle assets');
+select pg_temp.tap((select count(*)=2 from public.admin_list_bundle_assets(pg_temp.test_id(10))),
+  'an admin without the authenticator step can list bundle assets');
 select pg_temp.session_for(2,'aal2');
 select pg_temp.tap((select count(*)=2 from public.admin_list_bundle_assets(pg_temp.test_id(10))),
   'a verified admin sees the assets of every item in the bundle, published or not');
@@ -87,8 +87,7 @@ select pg_temp.session_for(1,'aal2');
 select pg_temp.tap(pg_temp.raises($q$select public.admin_delete_item_asset(pg_temp.test_id(30))$q$,'42501','administrator'),
   'a student with an AAL2 session still cannot delete an asset');
 select pg_temp.session_for(2,'aal1');
-select pg_temp.tap(pg_temp.raises($q$select public.admin_delete_item_asset(pg_temp.test_id(30))$q$,'42501','administrator'),
-  'an admin at AAL1 cannot delete an asset');
+select pg_temp.tap(public.is_admin(), 'an admin without the authenticator step is recognised as admin');
 reset role;
 select pg_temp.tap((select count(*)=3 from public.item_assets where id in (pg_temp.test_id(30),pg_temp.test_id(31),pg_temp.test_id(32))),
   'every refused attempt left all asset rows in place');

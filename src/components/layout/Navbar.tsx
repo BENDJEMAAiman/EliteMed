@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { BookOpen } from '../ui/Icons'
-import logo from '../../assets/EliteMed_flat 3.svg'
+import logo from '../../assets/logo.png'
 import { useAuth } from '../../hooks/useAuth'
 import { useScrolled } from '../../hooks/useScrolled'
 import { useLang } from '../../i18n/useT'

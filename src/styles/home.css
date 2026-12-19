@@ -394,3 +394,11 @@
   .testimonials__grid { grid-template-columns: 1fr; }
   .section-head { flex-direction: column; align-items: flex-start; }
 }
+/* Témoignages en pile de cartes */
+.testimonials__deck { margin-top: 32px; }
+.testimonials__deck .testimonial { min-height: 100%; }
+.testimonials__deck .testimonial.is-visible:hover { transform: none; box-shadow: none; }
+/* Initiales bien lisibles (la règle « .testimonial span » ne doit pas les griser) */
+.testimonial .testimonial__avatar { color: var(--yellow); font-size: 15px; }
+.testimonial__stars svg { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .15)); }
+.testimonials__deck .testimonial blockquote { font-size: 15.5px; color: #333a46; }

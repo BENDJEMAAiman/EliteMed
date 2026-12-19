@@ -9,6 +9,7 @@ import './AdminCatalogPage.css'
 import AdminNav from '../components/admin/AdminNav'
 import EmptyState from '../components/ui/EmptyState'
 import { useT } from '../i18n/useT'
+import { yearOptions } from '../data/formations'
 import { dbErrorMessage } from '../lib/errors'
 import '../styles/pages.css'
 
@@ -107,7 +108,12 @@ export default function AdminCatalogPage() {
                     </label>
                     <label>
                       {t('Niveau')}
-                      <input maxLength={100} value={draft.year_label ?? ''} onChange={(event) => edit(course.id, { year_label: event.target.value })} />
+                      <select value={draft.year_label ?? ''} onChange={(event) => edit(course.id, { year_label: event.target.value || null })}>
+                        <option value="">{t('Choisir l’année')}</option>
+                        {/* Un ancien libellé libre reste affiché tant qu'il n'est pas remplacé. */}
+                        {draft.year_label && !yearOptions(draft.faculty).includes(draft.year_label) && <option value={draft.year_label}>{draft.year_label}</option>}
+                        {yearOptions(draft.faculty).map((y) => <option key={y} value={y}>{t(y)}</option>)}
+                      </select>
                     </label>
                     <label>
                       {t('Prix (DA)')}

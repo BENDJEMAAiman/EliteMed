@@ -65,6 +65,12 @@ export async function fetchEnrollments() {
   const { data, error } = await supabase.from('orders').select(orderFields).order('created_at')
   return { data: (data ?? []).map(asOrder), error }
 }
+/** Les plus anciens paiements déclarés, à vérifier en premier (tableau de bord admin). */
+export async function fetchOrdersToVerify(limit = 4) {
+  const { data, error, count } = await supabase.from('orders').select(orderFields, { count: 'exact' })
+    .eq('status', 'submitted').order('created_at').limit(limit)
+  return { data: (data ?? []).map(asOrder), count: count ?? 0, error }
+}
 export async function fetchMyEnrollments(userId: string) {
   const { data, error } = await supabase.from('orders').select(orderFields).eq('user_id', userId)
     .order('created_at', { ascending: false })
@@ -114,7 +120,9 @@ export async function attachProof(order: Enrollment, channel: ReceiptChannel, pa
   return { data: asOrder({ ...order, ...data, items: order.items }), error: null }
 }
 export async function uploadReceipt(order: Enrollment, userId: string, file: File) {
-  const ext = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'bin'
+  const RECEIPT_EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }
+  const ext = RECEIPT_EXT[file.type]
+  if (!ext || file.size > 5 * 1024 * 1024) return { data: null, error: { code: 'EM_CLIENT', message: 'Le reçu doit être une image JPG, PNG, WEBP ou un PDF de 5 Mo maximum.' } }
   const path = userId + '/' + order.id + '/' + crypto.randomUUID() + '.' + ext
   const { error } = await supabase.storage.from('proofs').upload(path, file, { contentType: file.type, upsert: false })
   if (error) return { data: null, error }
@@ -133,9 +141,11 @@ export const formatPrice = (n: number) =>
 export const formatDate = (iso: string) => new Date(iso).toLocaleDateString(intlLocale(), {
   day: 'numeric', month: 'short', year: 'numeric', numberingSystem: 'latn',
 })
-export function receiptText(channel: ReceiptChannel | null) {
+export function receiptText(channel: ReceiptChannel | null, status?: EnrollmentStatus) {
   if (channel === 'whatsapp') return 'Reçu envoyé via WhatsApp'
   if (channel === 'telegram') return 'Reçu envoyé via Telegram'
   if (channel === 'upload') return 'Reçu téléversé sur la plateforme'
+  // Commandes reprises de l'ancien système : paiement déclaré, mais aucun reçu enregistré.
+  if (status && status !== 'pending') return 'Aucun reçu enregistré'
   return 'En attente de reçu'
 }

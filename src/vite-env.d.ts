@@ -13,6 +13,8 @@ interface ImportMetaEnv {
   readonly VITE_SOCIAL_X?: string
   readonly VITE_SOCIAL_LINKEDIN?: string
   readonly VITE_SOCIAL_INSTAGRAM?: string
+  readonly VITE_SOCIAL_TELEGRAM?: string
+  readonly VITE_SOCIAL_YOUTUBE?: string
 }
 
 interface ImportMeta {

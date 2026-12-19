@@ -1,0 +1,60 @@
+.creator { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+.creator__main { display: flex; flex-direction: column; gap: 16px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.creator__main .panel h2, .creator__summary h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 17px; }
+.creator__num {
+  display: inline-grid; place-items: center; flex: none;
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--navy); color: #fff; font-size: 13px; font-weight: 700;
+}
+.creator__num--sm { width: 22px; height: 22px; font-size: 12px; background: #e8eefb; color: var(--navy); }
+.creator__hint { display: block; margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+.creator__err { color: #b42318; font-size: 12.5px; }
+.creator__check { display: inline-flex; align-items: center; gap: 8px; margin: 14px 0 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.creator__cover { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.creator__cover-img {
+  display: grid; place-items: center; width: 200px; aspect-ratio: 16 / 9; border-radius: 10px;
+  background: #f1f4fa center / cover no-repeat; border: 1px dashed #c9d3e1; color: #8a97ab; font-size: 12px;
+}
+.creator__chapters { display: flex; flex-direction: column; gap: 12px; margin: 0 0 14px; padding: 0; list-style: none; }
+.creator__chapter { padding: 14px; border: 1px solid #e3e6ee; border-radius: 12px; background: #fafbfe; }
+.creator__chapter-head { display: flex; align-items: center; gap: 10px; }
+.creator__chapter-title {
+  flex: 1; min-width: 0; height: 38px; padding: 0 12px; border: 1.5px solid #d6dde9; border-radius: 8px;
+  font: inherit; font-size: 14.5px; font-weight: 600; background: #fff;
+}
+.creator__chapter-tools { display: flex; gap: 2px; }
+.creator__chapter-tools .b { padding: 4px 8px; }
+.creator__chapter-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; margin-top: 12px; align-items: end; }
+.creator__flags { display: flex; flex-direction: column; }
+.creator__flags .creator__check { margin: 2px 0; font-weight: 500; font-size: 13px; }
+.creator__files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.creator__file {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 8px 6px 12px;
+  border-radius: 8px; background: #fff; border: 1px solid #d6dde9; font-size: 13px; overflow-wrap: anywhere;
+}
+.creator__file small { color: var(--muted); white-space: nowrap; }
+.creator__file button { display: grid; place-items: center; border: 0; background: none; cursor: pointer; color: #66758c; padding: 2px; }
+.creator__drop {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1.5px dashed var(--blue);
+  border-radius: 8px; color: var(--blue); font-size: 13px; font-weight: 600; cursor: pointer; background: #fff;
+}
+.creator__drop:hover { background: #eef5ff; }
+.creator__side { position: sticky; top: 90px; }
+.creator__summary dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0 0 4px; font-size: 14px; }
+.creator__summary dt { color: var(--muted); }
+.creator__summary dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.creator__submit { width: 100%; justify-content: center; margin-top: 10px; }
+.creator__steps { display: flex; flex-direction: column; gap: 4px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.creator__steps li { display: flex; gap: 8px; align-items: center; color: var(--muted); overflow-wrap: anywhere; }
+.creator__steps li > span { display: inline-grid; place-items: center; width: 16px; flex: none; font-weight: 700; }
+.creator__steps li.is-done { color: #176b37; }
+.creator__steps li.is-run { color: var(--navy); font-weight: 600; }
+.creator__steps li.is-err { color: #b42318; font-weight: 600; }
+@media (max-width: 960px) {
+  .creator { grid-template-columns: minmax(0, 1fr); }
+  .creator__side { position: static; }
+}
+@media (max-width: 560px) {
+  .creator__chapter-grid { grid-template-columns: 1fr 1fr; }
+  .creator__flags { grid-column: 1 / -1; flex-direction: row; gap: 14px; }
+}

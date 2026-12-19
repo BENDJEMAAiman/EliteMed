@@ -18,9 +18,20 @@ export interface CatalogCourse extends BundleMetadata {
   target_faculties: string[]
   target_years: string[]
   cover_path?: string | null
+  free_from?: string | null
+  free_until?: string | null
+}
+/** Vrai si la formation est gratuite en ce moment (période gratuite fixée par l'administration). */
+export function isFreeNow(c: { free_from?: string | null; free_until?: string | null }, now = Date.now()) {
+  return !!c.free_from && !!c.free_until && Date.parse(c.free_from) <= now && now < Date.parse(c.free_until)
+}
+/** Donne au compte connecté les formations gratuites en ce moment. Renvoie les formations obtenues. */
+export async function claimFreeBundles() {
+  const { data, error } = await supabase.rpc('claim_free_bundles')
+  return { ids: (data ?? []) as string[], error }
 }
 const bundleFields = 'id,slug,title,description,faculty,faculty_name,year_label,price,access_days'
-const catalogueFields = 'id,slug,title,description,faculty,faculty_name,year_label,price,access_days,target_faculties,target_years,cover_path'
+const catalogueFields = 'id,slug,title,description,faculty,faculty_name,year_label,price,access_days,target_faculties,target_years,cover_path,free_from,free_until'
 function routeKey(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) ? 'id' : 'slug'
 }

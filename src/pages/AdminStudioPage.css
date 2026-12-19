@@ -220,3 +220,43 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Actions principales : paiements à vérifier et nouvelle formation */
+.studio__priority { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; margin-bottom: 22px; }
+.priority-card { display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 16px; min-width: 0; }
+.priority-card--pay { background: #fff; border: 2px solid var(--navy); box-shadow: 0 10px 30px rgba(8, 51, 107, 0.08); }
+.priority-card--create { background: linear-gradient(135deg, var(--navy) 0%, #0b4b9e 100%); color: #fff; }
+.priority-card__head { display: flex; align-items: flex-start; gap: 14px; }
+.priority-card__head h2 { margin: 0; font-size: 20px; }
+.priority-card__head p { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
+.priority-card--create .priority-card__head p { color: rgba(255, 255, 255, 0.8); }
+.priority-card__icon {
+  display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px;
+  background: var(--blue-tint, #e8f1ff); color: var(--navy);
+}
+.priority-card--create .priority-card__icon { background: rgba(255, 255, 255, 0.15); color: #fff; }
+.priority-card__count { margin-inline-start: auto; font-size: 40px; line-height: 1; color: var(--navy); }
+.priority-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: 1px solid #e3e6ee; }
+.priority-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eef1f6; }
+.priority-list li > span { display: flex; flex-direction: column; min-width: 0; }
+.priority-list strong { font-size: 14px; }
+.priority-list small { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.priority-list__meta { align-items: flex-end; text-align: end; flex: none; max-width: 50%; }
+.priority-list__meta > span { font-weight: 700; color: var(--blue); }
+.priority-card__empty { margin: 0; color: #176b37; font-weight: 600; font-size: 14px; }
+.priority-card__cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: auto;
+  height: 44px; padding: 0 18px; border-radius: 10px; background: var(--navy); color: #fff;
+  font-weight: 700; font-size: 14.5px; text-decoration: none; transition: transform .15s, box-shadow .15s;
+}
+.priority-card__cta:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(8, 51, 107, 0.25); }
+.priority-card__cta--light { background: #fff; color: var(--navy); }
+.priority-card__links { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; }
+.priority-card__links a { color: rgba(255, 255, 255, 0.85); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 860px) { .studio__priority { grid-template-columns: minmax(0, 1fr); } }
+.priority-list__meta small { white-space: normal; }
+@media (max-width: 560px) {
+  .priority-list li { flex-direction: column; gap: 4px; }
+  .priority-list__meta { align-items: flex-start; text-align: start; max-width: none; }
+  .priority-card__count { font-size: 32px; }
+}

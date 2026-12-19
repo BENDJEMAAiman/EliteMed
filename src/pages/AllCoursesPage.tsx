@@ -6,12 +6,13 @@ import EmptyState from '../components/ui/EmptyState'
 import { Search } from '../components/ui/Icons'
 import { useT } from '../i18n/useT'
 import { FACULTIES, type FacultyKey } from '../data/formations'
-import { fetchAllPublishedCourses, type CatalogCourse } from '../lib/courses'
+import { fetchAllPublishedCourses, isFreeNow, type CatalogCourse } from '../lib/courses'
+import { formatDate } from '../lib/enrollments'
 import { coverUrl } from '../lib/admin'
-import { formatPrice } from '../lib/enrollments'
 import '../styles/home.css'
 import '../styles/pages.css'
 import './AllCoursesPage.css'
+import Price from '../components/ui/Price'
 
 const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const KEYS = Object.keys(FACULTIES) as FacultyKey[]
@@ -91,7 +92,12 @@ export default function AllCoursesPage() {
                         <small>{[c.year_label, t(FACULTIES[f].name)].filter(Boolean).join(' · ')}</small>
                         <h2>{c.title}</h2>
                         {c.description && <p>{c.description}</p>}
-                        <div className="all-course__foot"><strong>{formatPrice(c.price)}</strong><span>{t('{n} jours d’accès', { n: c.access_days })}</span></div>
+                        <div className="all-course__foot">
+                          {isFreeNow(c)
+                            ? <strong className="free-tag">{t('Gratuit jusqu’au {date}', { date: formatDate(new Date(Date.parse(c.free_until!) - 1).toISOString()) })}</strong>
+                            : <strong><Price value={c.price} /></strong>}
+                          <span>{t('{n} jours d’accès', { n: c.access_days })}</span>
+                        </div>
                       </div>
                     </Link>
                   )

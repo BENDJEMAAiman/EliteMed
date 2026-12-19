@@ -5,7 +5,7 @@ import { ArrowRight, Star } from '../ui/Icons'
 import { useT } from '../../i18n/useT'
 
 interface Props {
-  course: Pick<Course, 'id' | 'yearLabel' | 'title' | 'text' | 'tags' | 'highlight' | 'featured'>
+  course: Pick<Course, 'id' | 'yearLabel' | 'title' | 'text' | 'tags' | 'highlight' | 'featured'> & { free?: boolean }
   faculty: FacultyKey
   /** position dans la liste (décale l'animation d'entrée) */
   index: number
@@ -28,7 +28,8 @@ export default function CourseCard({ course, faculty, index }: Props) {
       <h3>{course.title}</h3>
       {course.text && <p>{course.text}</p>}
 
-      {(course.highlight || course.tags.length > 0) && <div className="course__tags">
+      {(course.free || course.highlight || course.tags.length > 0) && <div className="course__tags">
+        {course.free && <span className="tag free-tag">{t('Gratuit en ce moment')}</span>}
         {course.highlight && <span className="tag tag--highlight">{t(course.highlight)}</span>}
         {course.tags.map((tag) => (
           <span key={tag} className="tag">{t(tag)}</span>

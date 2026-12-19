@@ -434,3 +434,10 @@ export function findCourseById(courseId: string | undefined): ResolvedCourse | n
   }
   return null
 }
+
+/** Années proposées à l'administration pour une formation, selon la faculté (libellés en français, traduits à l'affichage). */
+export function yearOptions(faculty: FacultyKey | null): string[] {
+  const count = faculty ? FACULTIES[faculty].yearCount : Math.max(...Object.values(FACULTIES).map((f) => f.yearCount))
+  const years = Array.from({ length: count }, (_, i) => (i === 0 ? '1ère année' : `${i + 1}ème année`))
+  return faculty === 'medecine' || faculty === null ? [...years, 'Résidanat'] : years
+}

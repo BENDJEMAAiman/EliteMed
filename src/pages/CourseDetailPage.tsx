@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import Navbar from '../components/layout/Navbar'
 import Footer from '../components/layout/Footer'
 import {
@@ -13,8 +13,9 @@ import {
 import EmptyState from '../components/ui/EmptyState'
 import { LEVEL_BADGES } from '../data/formations'
 import { useResolvedCourse } from '../hooks/useResolvedCourse'
-import { formatPrice } from '../lib/enrollments'
-import { fetchPreviewAssets, viewerPath, type PreviewAsset } from '../lib/courses'
+import { claimFreeBundles, fetchPreviewAssets, hasCourseAccess, viewerPath, type PreviewAsset } from '../lib/courses'
+import { formatDate } from '../lib/enrollments'
+import { useAuth } from '../hooks/useAuth'
 import { KIND_LABELS, MEDIA_LABELS } from '../data/content'
 import type { ItemKind, MediaType } from '../lib/admin'
 import CourseReviews from '../components/formations/CourseReviews'
@@ -23,6 +24,7 @@ import { cart, useCart } from '../lib/cart'
 import '../styles/home.css'
 import '../styles/pages.css'
 import './CourseDetailPage.css'
+import Price from '../components/ui/Price'
 
 export default function CourseDetailPage() {
   const { faculty: facultyKey, courseId } = useParams()
@@ -70,7 +72,8 @@ export default function CourseDetailPage() {
     )
   }
 
-  const { faculty, course, price, accessDays, items, outlineError, bundleId } = resolved
+  const { faculty, course, price, accessDays, items, outlineError, bundleId, freeUntil } = resolved
+  const freeLabel = freeUntil ? t('Gratuit jusqu’au {date}', { date: formatDate(new Date(Date.parse(freeUntil) - 1).toISOString()) }) : ''
   const inCart = cartLines.some((l) => l.id === bundleId)
   // Le panier est le seul parcours d'achat : chaque bouton d'achat passe par lui.
   const addToCart = () => cart.add({ id: bundleId, slug: course.id, faculty: faculty.key, title: course.title, price, accessDays })
@@ -152,13 +155,19 @@ export default function CourseDetailPage() {
             {/* Colonne droite : carte tarifaire fixe au scroll */}
             <aside className="course-detail__aside">
               <div className="pricing-card">
-                <span className="pricing-card__badge">{t('Tarif étudiant')}</span>
-                <div className="pricing-card__price">{formatPrice(price)}</div>
-                <p className="pricing-card__period">
-                  {t('Accès pendant {n} jours à compter de la validation du paiement', { n: accessDays })}
-                </p>
-
-                <CartAction inCart={inCart} count={cartLines.length} onAdd={addToCart} onRemove={() => cart.remove(bundleId)} />
+                {freeUntil ? <>
+                  <span className="pricing-card__badge free-tag">{freeLabel}</span>
+                  <div className="pricing-card__price"><s className="pricing-card__was"><Price value={price} /></s> {t('Gratuit')}</div>
+                  <p className="pricing-card__period">{t('Accès pendant {n} jours, sans paiement', { n: accessDays })}</p>
+                  <FreeAction bundleId={bundleId} />
+                </> : <>
+                  <span className="pricing-card__badge">{t('Tarif étudiant')}</span>
+                  <div className="pricing-card__price"><Price value={price} /></div>
+                  <p className="pricing-card__period">
+                    {t('Accès pendant {n} jours à compter de la validation du paiement', { n: accessDays })}
+                  </p>
+                  <CartAction inCart={inCart} count={cartLines.length} onAdd={addToCart} onRemove={() => cart.remove(bundleId)} />
+                </>}
               </div>
             </aside>
           </div>
@@ -166,8 +175,8 @@ export default function CourseDetailPage() {
 
         {/* Barre d'achat fixée en bas de l'écran sur téléphone (même action que la carte tarifaire) */}
         <div className="buy-bar" role="region" aria-label={t('Achat')}>
-          <div><strong>{formatPrice(price)}</strong><small>{t('{n} jours d’accès', { n: accessDays })}</small></div>
-          {inCart
+          <div><strong>{freeUntil ? t('Gratuit') : <Price value={price} />}</strong><small>{freeUntil ? freeLabel : t('{n} jours d’accès', { n: accessDays })}</small></div>
+          {freeUntil ? <FreeAction bundleId={bundleId} compact /> : inCart
             ? <Link to="/panier" className="b b--primary">{t('Voir le panier ({n})', { n: cartLines.length })}</Link>
             : <button type="button" className="b b--primary" onClick={addToCart}>{t('Ajouter au panier')}</button>}
         </div>
@@ -180,7 +189,7 @@ export default function CourseDetailPage() {
               {t('Rejoignez les étudiants en sciences de la santé qui renforcent leurs connaissances médicales avec nos formations conçues par des experts.')}
             </p>
             <div className="course-detail__banner-actions">
-              {inCart
+              {freeUntil ? <FreeAction bundleId={bundleId} banner /> : inCart
                 ? <Link to="/panier" className="btn btn--light">{t('Voir le panier ({n})', { n: cartLines.length })}</Link>
                 : <button type="button" className="btn btn--light" onClick={addToCart}>{t('Ajouter au panier')}</button>}
               <Link to={`/${faculty.key}`} className="btn btn--outline">
@@ -193,6 +202,33 @@ export default function CourseDetailPage() {
       <Footer />
     </>
   )
+}
+
+/** Formation en période gratuite : pas de panier, l'accès est donné au compte connecté. */
+function FreeAction({ bundleId, compact, banner }: { bundleId: string; compact?: boolean; banner?: boolean }) {
+  const t = useT()
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const cls = banner ? 'btn btn--light' : compact ? 'b b--primary' : 'pricing-card__cta'
+  if (!user) {
+    return <Link to="/connexion" state={{ from: location.pathname }} className={cls}>{t('Se connecter pour l’obtenir gratuitement')}</Link>
+  }
+  async function open() {
+    setBusy(true); setError('')
+    cart.remove(bundleId)
+    const { error: failure } = await claimFreeBundles()
+    const { allowed } = await hasCourseAccess(bundleId)
+    setBusy(false)
+    if (allowed) navigate('/contenu/' + bundleId)
+    else setError(failure ? t('Une erreur est survenue. Réessayez dans un instant.') : t('Cette formation n’est plus disponible gratuitement pour votre compte.'))
+  }
+  return <>
+    <button type="button" className={cls} disabled={busy} onClick={() => void open()}>{busy ? t('Ouverture…') : t('Accéder gratuitement')}</button>
+    {error && !compact && <p className="pricing-card__incart" role="alert">{error}</p>}
+  </>
 }
 
 /** Action d'achat unique : ajouter au panier, puis aller au panier (ou retirer). */

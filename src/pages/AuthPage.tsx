@@ -6,7 +6,7 @@ import { useAuth } from "../hooks/useAuth";
 import { redeemAdminKey } from "../lib/admin";
 import TurnstileField from "../components/auth/TurnstileField";
 import { ArrowLeft } from "../components/ui/Icons";
-import logo from "../assets/EliteMed_flat 3.svg";
+import logo from "../assets/logo.png";
 import resetImage from "../assets/reset_password.svg";
 import "./AuthPage.css";
 import { useT } from '../i18n/useT'

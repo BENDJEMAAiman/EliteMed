@@ -61,7 +61,7 @@ select pg_temp.tap((select count(*)=1 from public.audit_log where action='accoun
   'the use of the key is written to the journal');
 set local role authenticated;
 select pg_temp.as_user(1);
-select pg_temp.tap(pg_temp.raises($q$select public.admin_users_overview()$q$), 'the new admin still needs the authenticator step (aal2)');
+select pg_temp.tap(not pg_temp.raises($q$select public.admin_users_overview()$q$), 'the new admin can use admin pages right away, without an authenticator');
 select pg_temp.tap(pg_temp.raises($q$select public.redeem_admin_key('test-admin-key-0123456789')$q$,'22023'),
   'an admin cannot redeem the key again');
 

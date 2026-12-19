@@ -1,18 +1,21 @@
 import { Link } from 'react-router-dom'
-import logo from '../../assets/EliteMed_flat 3.svg'
+import logo from '../../assets/logo.png'
 import { CONTACT } from '../../data/home'
 import Reveal from '../ui/Reveal'
 import { useT } from '../../i18n/useT'
-import { Facebook, Instagram, Linkedin, XIcon } from '../ui/Icons'
+import { Facebook, Instagram, Linkedin, Telegram, XIcon, Youtube } from '../ui/Icons'
 import './Footer.css'
 
-// Les réseaux se configurent au build (VITE_SOCIAL_*) ; un réseau sans adresse n'est pas affiché.
+// Réseaux officiels d'EliteMed ; une variable VITE_SOCIAL_* peut remplacer une adresse au build.
+// Un réseau sans adresse n'est pas affiché.
 const env = import.meta.env
 const SOCIALS = [
+  { label: 'Telegram', icon: Telegram, href: env.VITE_SOCIAL_TELEGRAM || 'https://t.me/EliteMed25' },
+  { label: 'YouTube', icon: Youtube, href: env.VITE_SOCIAL_YOUTUBE || 'https://www.youtube.com/channel/UCi8x3aKSf7axvTAt3Tm2Lxw' },
+  { label: 'Instagram', icon: Instagram, href: env.VITE_SOCIAL_INSTAGRAM || 'https://www.instagram.com/elite.med_' },
   { label: 'Facebook', icon: Facebook, href: env.VITE_SOCIAL_FACEBOOK },
   { label: 'X', icon: XIcon, href: env.VITE_SOCIAL_X },
   { label: 'LinkedIn', icon: Linkedin, href: env.VITE_SOCIAL_LINKEDIN },
-  { label: 'Instagram', icon: Instagram, href: env.VITE_SOCIAL_INSTAGRAM },
 ].filter((s): s is typeof s & { href: string } => typeof s.href === 'string' && /^https:\/\//.test(s.href))
 
 export default function Footer() {

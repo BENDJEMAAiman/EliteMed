@@ -16,6 +16,10 @@ const KNOWN: [RegExp, string][] = [
   [/own account status/i, 'Vous ne pouvez pas modifier le statut de votre propre compte.'],
   [/publish at least one item/i, 'Publiez au moins un support avant de publier la formation.'],
   [/upload the file/i, 'Le fichier n’a pas été trouvé dans le stockage. Réessayez l’envoi.'],
+  [/maximum allowed size|payload too large|413/i, 'Le fichier est trop volumineux.'],
+  [/free right now/i, 'Cette formation est gratuite en ce moment : retirez-la du panier, elle vous est donnée à la connexion.'],
+  [/access time is set on the bundle/i, 'La durée d’accès se règle sur la formation.'],
+  [/bundles_free_window/i, 'La fin de la période gratuite doit être après son début.'],
   [/mime type/i, 'Le type du fichier ne correspond pas au type du support.'],
   [/valid phone/i, 'Numéro de téléphone invalide.'],
   [/duplicate key|already exists/i, 'Cet élément existe déjà.'],
@@ -28,6 +32,8 @@ const KNOWN: [RegExp, string][] = [
 
 export function dbErrorMessage(error: { message?: string; code?: string } | null | undefined): string {
   if (!error) return ''
+  // Messages déjà rédigés en français par les vérifications faites avant l'envoi.
+  if (error.code === 'EM_CLIENT' && error.message) return error.message
   const text = (error.message ?? '') + ' ' + (error.code ?? '')
   for (const [pattern, french] of KNOWN) if (pattern.test(text)) return french
   return 'Une erreur est survenue. Réessayez dans un instant.'

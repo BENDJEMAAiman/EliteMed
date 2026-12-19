@@ -1,14 +1,17 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import Navbar from '../components/layout/Navbar'
 import Footer from '../components/layout/Footer'
 import AdminNav from '../components/admin/AdminNav'
 import EmptyState from '../components/ui/EmptyState'
+import { isFreeNow } from '../lib/courses'
+import ActionDialog from '../components/ui/ActionDialog'
+import BundleCreator from '../components/admin/BundleCreator'
 import { useT } from '../i18n/useT'
 import {
-  coverUrl, createBundle, deleteAsset, deleteItem, fetchAdminBundle, fetchAdminItems, fetchBundleAssets, saveAdminCourse,
-  saveBundleDetails, saveItem, uploadAsset, uploadCover,
-  type AdminAsset, type AdminBundleDetail, type AdminItem, type CourseFaculty, type ItemKind, type MediaType,
+  coverUrl, deleteAsset, deleteItem, fetchAdminBundle, fetchAdminItems, fetchBundleAssets, saveAdminCourse,
+  acceptFor, saveBundleAccess, saveBundleDetails, saveItem, uploadAsset, uploadCover,
+  type AdminAsset, type AdminBundleDetail, type AdminItem, type ItemKind, type MediaType,
 } from '../lib/admin'
 import { dbErrorMessage } from '../lib/errors'
 import '../styles/home.css'
@@ -18,45 +21,65 @@ import '../styles/pages.css'
 
 const KINDS = KIND_LABELS
 const MEDIA = MEDIA_LABELS
-const ACCEPT: Record<MediaType, string> = {
-  pdf: 'application/pdf', video: 'video/*', audio: 'audio/*', image: 'image/*', document: '*', other: '*',
-}
-const FACULTIES: Record<CourseFaculty, string> = { medecine: 'Médecine', pharmacie: 'Pharmacie', 'medecine-dentaire': 'Médecine dentaire' }
 
 type Note = { kind: 'ok' | 'err'; text: string } | null
 
-function NewBundle() {
-  const t = useT()
-  const navigate = useNavigate()
-  const [title, setTitle] = useState('')
-  const [faculty, setFaculty] = useState<CourseFaculty | ''>('medecine')
-  const [price, setPrice] = useState('')
-  const [note, setNote] = useState<Note>(null)
+/** Date locale (AAAA-MM-JJ) d'un instant ISO, pour un champ <input type="date">. */
+const toDay = (iso: string | null) => {
+  if (!iso) return ''
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+/** Début du jour local choisi, ou début du jour suivant pour une date de fin incluse. */
+const fromDay = (day: string, endOfDay = false) => {
+  const [y, m, d] = day.split('-').map(Number)
+  return new Date(y, m - 1, d + (endOfDay ? 1 : 0)).toISOString()
+}
 
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    if (title.trim().length < 3 || !(Number(price) >= 0) || price === '') { setNote({ kind: 'err', text: 'Indiquez un titre et un prix.' }); return }
-    const { id, error } = await createBundle(title, faculty || null, Number(price))
-    if (error || !id) { setNote({ kind: 'err', text: dbErrorMessage(error) }); return }
-    navigate('/admin/contenu/' + id, { replace: true })
+function AccessPanel({ bundle, busy, onSave }: {
+  bundle: AdminBundleDetail
+  busy: boolean
+  onSave: (days: number, from: string | null, until: string | null, ok: string) => void
+}) {
+  const t = useT()
+  const [days, setDays] = useState(String(bundle.access_days))
+  const [free, setFree] = useState(!!bundle.free_from)
+  // free_until est le début du jour qui suit le dernier jour gratuit.
+  const [until, setUntil] = useState(bundle.free_until ? toDay(new Date(Date.parse(bundle.free_until) - 1).toISOString()) : '')
+  const [error, setError] = useState('')
+  const [running] = useState(() => isFreeNow(bundle))
+
+  function save() {
+    const n = Number(days)
+    if (!Number.isInteger(n) || n < 1) { setError(t('Entrez un nombre entier de jours, au moins 1.')); return }
+    if (free && (!until || fromDay(until, true) <= new Date().toISOString())) { setError(t('Choisissez la date de fin de la période gratuite (aujourd’hui ou plus tard).')); return }
+    setError('')
+    onSave(n, free ? (bundle.free_from ?? new Date().toISOString()) : null, free ? fromDay(until, true) : null, 'Accès enregistré.')
   }
 
   return (
-    <form className="panel" onSubmit={submit} noValidate style={{ maxWidth: 640 }}>
-      <h2>{t('Nouvelle formation')}</h2>
-      <p>{t('Elle est créée en brouillon. Ajoutez ses supports puis publiez-la depuis le catalogue.')}</p>
-      <div className="form-grid">
-        <label className="field full"><span>{t('Titre')}</span><input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={150} /></label>
-        <label className="field"><span>{t('Faculté')}</span>
-          <select value={faculty} onChange={(e) => setFaculty(e.target.value as CourseFaculty | '')}>
-            {(Object.keys(FACULTIES) as CourseFaculty[]).map((f) => <option key={f} value={f}>{t(FACULTIES[f])}</option>)}
-          </select>
-        </label>
-        <label className="field"><span>{t('Prix (DA)')}</span><input type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)} /></label>
-      </div>
-      <div className="btn-row"><button className="b b--primary">{t('Créer la formation')}</button></div>
-      {note && <p className={'note note--' + note.kind} role="alert">{t(note.text)}</p>}
-    </form>
+    <section className="panel">
+      <h2>{t('Accès')}</h2>
+      <label className="field"><span>{t('Durée d’accès (jours)')}</span>
+        <input type="number" min={1} step={1} value={days} onChange={(e) => setDays(e.target.value)} disabled={busy} />
+      </label>
+      <p style={{ fontSize: 13, color: '#66758c', margin: '6px 0 14px' }}>{t('Chaque étudiant garde l’accès pendant cette durée après la validation de son paiement.')}</p>
+      <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 600 }}>
+        <input type="checkbox" checked={free} onChange={(e) => setFree(e.target.checked)} disabled={busy} />
+        {t('Gratuite pendant une période')}
+      </label>
+      {free && <>
+        <div className="form-grid" style={{ marginTop: 10 }}>
+          <label className="field"><span>{t('Gratuite jusqu’au (inclus)')}</span><input type="date" value={until} onChange={(e) => setUntil(e.target.value)} disabled={busy} /></label>
+        </div>
+        <p style={{ fontSize: 13, color: '#66758c', margin: '6px 0 0' }}>
+          {t('Pendant cette période, chaque étudiant qui se connecte reçoit la formation directement, sans panier ni paiement, pour la durée d’accès ci-dessus.')}
+        </p>
+      </>}
+      {running && <p className="note note--ok" style={{ marginTop: 10 }}>{t('Période gratuite en cours.')}</p>}
+      {error && <p className="note note--err" role="alert" style={{ marginTop: 10 }}>{error}</p>}
+      <button type="button" className="b b--primary" style={{ marginTop: 12 }} disabled={busy} onClick={save}>{t('Enregistrer l’accès')}</button>
+    </section>
   )
 }
 
@@ -69,8 +92,11 @@ export default function AdminContentPage() {
   const [assets, setAssets] = useState<AdminAsset[]>([])
   const [description, setDescription] = useState('')
   const [draft, setDraft] = useState<(Omit<AdminItem, 'id'> & { id?: string }) | null>(null)
+  const [toDelete, setToDelete] = useState<{ id: string; title: string; paths: string[] } | null>(null)
   const [busy, setBusy] = useState('')
-  const [note, setNote] = useState<Note>(null)
+  const location = useLocation()
+  const [note, setNote] = useState<Note>(() =>
+    (location.state as { created?: boolean } | null)?.created ? { kind: 'ok', text: 'Formation créée en brouillon. Ajoutez ses supports.' } : null)
 
   useEffect(() => { document.title = t('Contenu de la formation') + ' — EliteMed' }, [t])
 
@@ -95,7 +121,7 @@ export default function AdminContentPage() {
 
   if (isNew) {
     return <><Navbar /><main className="admin pg"><div className="container">
-      <header className="pg__head"><div><h1>{t('Nouvelle formation')}</h1></div></header><AdminNav /><NewBundle />
+      <header className="pg__head"><div><h1>{t('Nouvelle formation')}</h1><p>{t('Remplissez tout sur cette page : détails, prix, couverture, chapitres et fichiers. La formation est créée en un seul clic.')}</p></div></header><AdminNav /><BundleCreator />
     </div></main><Footer /></>
   }
 
@@ -176,12 +202,12 @@ export default function AdminContentPage() {
                             <div className="list-row__side">
                               <label className="b b--ghost b--sm" style={{ cursor: 'pointer' }}>
                                 {busy === 'upload' + item.id ? t('Envoi…') : t('Joindre un fichier')}
-                                <input type="file" hidden accept={ACCEPT[item.media_type]} disabled={busy !== ''}
-                                  onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void act('upload' + item.id, () => uploadAsset(bundle.id, item.id, f), 'Fichier ajouté.') }} />
+                                <input type="file" hidden accept={acceptFor(item.media_type)} disabled={busy !== ''}
+                                  onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void act('upload' + item.id, () => uploadAsset(bundle.id, item.id, item.media_type, f), 'Fichier ajouté.') }} />
                               </label>
                               <button type="button" className="b b--ghost b--sm" onClick={() => setDraft({ ...item })}>{t('Modifier')}</button>
                               <button type="button" className="b b--ghost b--sm" disabled={busy !== ''}
-                                onClick={() => { if (window.confirm(t('Supprimer ce support et ses fichiers ?'))) void act('del', () => deleteItem(item.id, files.map((f) => f.storage_path)), 'Support supprimé.') }}>{t('Supprimer')}</button>
+                                onClick={() => setToDelete({ id: item.id, title: item.title, paths: files.map((f) => f.storage_path) })}>{t('Supprimer')}</button>
                             </div>
                           </li>
                         )
@@ -215,6 +241,8 @@ export default function AdminContentPage() {
                       }} />
                   </label>
                 </section>
+                <AccessPanel key={bundle.id + ':' + version} bundle={bundle} busy={busy !== ''}
+                  onSave={(days, from, until, ok) => act('access', () => saveBundleAccess(bundle.id, days, from, until), ok)} />
                 <section className="panel">
                   <h2>{t('Publication')}</h2>
                   <p>{t('Une formation n’est visible qu’avec au moins un support visible.')}</p>
@@ -227,6 +255,15 @@ export default function AdminContentPage() {
             </div>
           )}
         </div>
+        <ActionDialog open={toDelete !== null} tone="danger" title={t('Supprimer ce support et ses fichiers ?')} confirmLabel={t('Supprimer')}
+          onClose={() => setToDelete(null)}
+          onConfirm={() => {
+            const target = toDelete
+            setToDelete(null)
+            if (target) void act('del', () => deleteItem(target.id, target.paths), 'Support supprimé.')
+          }}>
+          <p>{toDelete?.title} · {t('Les fichiers seront supprimés définitivement.')}</p>
+        </ActionDialog>
       </main>
       <Footer />
     </>

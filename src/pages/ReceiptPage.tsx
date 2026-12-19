@@ -3,12 +3,13 @@ import { Link, useParams } from 'react-router-dom'
 import Navbar from '../components/layout/Navbar'
 import Footer from '../components/layout/Footer'
 import EmptyState from '../components/ui/EmptyState'
-import logo from '../assets/EliteMed_flat 3.svg'
+import logo from '../assets/logo.png'
 import { useT } from '../i18n/useT'
 import { CONTACT } from '../data/home'
-import { PAYMENT_LABELS, STATUS_LABELS, fetchEnrollmentById, formatDate, formatPrice, type Enrollment } from '../lib/enrollments'
+import { PAYMENT_LABELS, STATUS_LABELS, fetchEnrollmentById, formatDate, type Enrollment } from '../lib/enrollments'
 import '../styles/home.css'
 import '../styles/pages.css'
+import Price from '../components/ui/Price'
 
 export default function ReceiptPage() {
   const t = useT()
@@ -48,11 +49,11 @@ export default function ReceiptPage() {
                   <thead><tr><th>{t('Formation')}</th><th>{t('Accès')}</th><th style={{ textAlign: 'end' }}>{t('Prix')}</th></tr></thead>
                   <tbody>
                     {order.items.map((i) => (
-                      <tr key={i.id}><td>{i.title}</td><td>{t('{n} jours', { n: i.access_days })}</td><td style={{ textAlign: 'end' }}>{formatPrice(Number(i.unit_price))}</td></tr>
+                      <tr key={i.id}><td>{i.title}</td><td>{t('{n} jours', { n: i.access_days })}</td><td style={{ textAlign: 'end' }}><Price value={Number(i.unit_price)} /></td></tr>
                     ))}
                   </tbody>
                 </table>
-                <div className="summary-row summary-row--total"><span>{t('Total payé')}</span><span>{formatPrice(order.price)}</span></div>
+                <div className="summary-row summary-row--total"><span>{t('Total payé')}</span><span><Price value={order.price} /></span></div>
                 <p style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 24 }}>
                   EliteMed · {t(CONTACT.address)} · <span dir="ltr">{CONTACT.email}</span>
                 </p>

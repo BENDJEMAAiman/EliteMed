@@ -12,6 +12,7 @@ import { RECEIPT_TYPES, validateReceipt } from '../lib/validation'
 import '../styles/home.css'
 import './PaymentPage.css'
 import { useT } from '../i18n/useT'
+import Price from '../components/ui/Price'
 
 export default function PaymentPage() {
   const t = useT()
@@ -87,11 +88,11 @@ export default function PaymentPage() {
               </div>
               <h2>{order.course_title}</h2>
               <div className="payment-card__meta">
-                {order.items.map(line => <div key={line.id}><span>{line.title}</span><strong>{formatPrice(line.unit_price)}</strong></div>)}
+                {order.items.map(line => <div key={line.id}><span>{line.title}</span><strong><Price value={line.unit_price} /></strong></div>)}
                 <div><span>{t('Étudiant')}</span><strong>{order.student_name || user?.email}</strong></div>
                 <div><span>{t('Date de demande')}</span><strong>{formatDate(order.created_at)}</strong></div>
                 {order.payment_method && <div><span>{t('Mode de paiement')}</span><strong>{t(PAYMENT_LABELS[order.payment_method])}</strong></div>}
-                <div><span>{t('Total')}</span><strong className="payment-card__price">{formatPrice(order.price)}</strong></div>
+                <div><span>{t('Total')}</span><strong className="payment-card__price"><Price value={order.price} /></strong></div>
                 {order.status === 'pending' && <div><span>{t('Échéance')}</span><strong>{new Date(order.expires_at).toLocaleString(intlLocale(), { numberingSystem: 'latn' })}</strong></div>}
               </div>
             </section>

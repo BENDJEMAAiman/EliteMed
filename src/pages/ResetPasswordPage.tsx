@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../hooks/useAuth";
 import { authErrorMessage, validatePassword } from "../lib/validation";
-import logo from "../assets/EliteMed_flat 3.svg";
+import logo from "../assets/logo.png";
 import "./AuthPage.css";
 import { useT } from '../i18n/useT'
 

@@ -131,11 +131,10 @@ select pg_temp.tap(pg_temp.blocked($q$select public.attach_proof(pg_temp.test_id
   'student B cannot change proof on student A order');
 
 select pg_temp.session_for(3,'aal1');
-select pg_temp.tap(not public.is_admin() and pg_temp.archive_count()=0
-  and not exists(select 1 from public.orders where id in (pg_temp.test_id(40),pg_temp.test_id(41))),
-  'admin at AAL1 cannot read archives or student orders');
-select pg_temp.tap(pg_temp.blocked($q$select public.admin_review_order(pg_temp.test_id(40),'approved','Fixture')$q$),
-  'admin at AAL1 cannot review a payment');
+select pg_temp.tap(public.is_admin() and pg_temp.archive_count()=4,
+  'an admin without the authenticator step can read the archives (MFA no longer required)');
+select pg_temp.tap((select count(*)=2 from public.orders where id in (pg_temp.test_id(40),pg_temp.test_id(41))),
+  'an admin without the authenticator step can see student orders');
 select pg_temp.session_for(3,'aal2');
 select pg_temp.tap(public.is_admin() and pg_temp.archive_count()=4, 'verified admin can read all four archive tables');
 select pg_temp.tap((select count(*)=2 from public.orders where id in (pg_temp.test_id(40),pg_temp.test_id(41)))

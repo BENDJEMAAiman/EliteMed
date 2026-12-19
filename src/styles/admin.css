@@ -297,3 +297,4 @@
   color: var(--ink);
 }
 .request__side { min-width: 0; }
+.request__error { color: #b42318; font-size: 13px; }

@@ -231,22 +231,73 @@ export interface AdminAsset {
 export interface AdminBundleDetail extends AdminCourse {
   description: string
   cover_path: string | null
+  free_from: string | null
+  free_until: string | null
 }
 
 export async function fetchAdminBundle(id: string) {
-  const { data, error } = await supabase.from('bundles').select(courseFields + ',description,cover_path').eq('id', id).maybeSingle()
+  const { data, error } = await supabase.from('bundles').select(courseFields + ',description,cover_path,free_from,free_until').eq('id', id).maybeSingle()
   return { data: data as unknown as AdminBundleDetail | null, error }
 }
 
-export async function createBundle(title: string, faculty: CourseFaculty | null, price: number) {
-  const base = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+export interface NewBundleInput {
+  id: string
+  title: string
+  faculty: CourseFaculty | null
+  yearLabel: string
+  description: string
+  price: number
+  accessDays: number
+  freeFrom: string | null
+  freeUntil: string | null
+}
+/**
+ * Crée une formation en brouillon avec tous ses détails. L'identifiant vient du formulaire :
+ * un deuxième envoi (double clic, réseau lent, reprise après erreur) retrouve la même
+ * formation au lieu d'en créer une autre.
+ */
+export async function createBundle(input: NewBundleInput) {
+  const base = input.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'formation'
-  const slug = base + '-' + Math.random().toString(36).slice(2, 7)
+  const slug = base + '-' + input.id.slice(0, 5)
   const names: Record<CourseFaculty, string> = { medecine: 'Médecine', pharmacie: 'Pharmacie', 'medecine-dentaire': 'Médecine dentaire' }
-  const { data, error } = await supabase.from('bundles')
-    .insert({ slug, title: title.trim(), faculty, faculty_name: faculty ? names[faculty] : null, price, is_published: false })
-    .select('id').single()
-  return { id: (data as { id: string } | null)?.id ?? null, error }
+  const { error } = await supabase.from('bundles').insert({
+    id: input.id, slug, title: input.title.trim(), faculty: input.faculty, faculty_name: input.faculty ? names[input.faculty] : null,
+    year_label: input.yearLabel.trim() || null, description: input.description.trim(), price: input.price,
+    access_days: input.accessDays, free_from: input.freeFrom, free_until: input.freeUntil, is_published: false,
+  })
+  if (error?.code === '23505') {
+    const existing = await supabase.from('bundles').select('id').eq('id', input.id).maybeSingle()
+    if (existing.data) return { error: null }
+  }
+  return { error }
+}
+
+/** Ajoute un support avec un identifiant choisi par le formulaire (sans doublon en cas de reprise). */
+export async function createItem(item: AdminItem) {
+  const { error } = await supabase.from('bundle_items').insert({
+    id: item.id, bundle_id: item.bundle_id, title: item.title.trim(), kind: item.kind, media_type: item.media_type,
+    position: item.position, is_published: item.is_published, is_preview: item.is_preview,
+  })
+  return { error: error?.code === '23505' ? null : error }
+}
+
+export async function setBundlePublished(id: string, published: boolean) {
+  return supabase.from('bundles').update({ is_published: published }).eq('id', id)
+}
+
+/** Format de support déduit du nom de fichier (PDF, vidéo, audio, image, document). */
+export function mediaForFile(file: File): MediaType {
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
+  for (const media of ['pdf', 'video', 'audio', 'image', 'document'] as MediaType[]) {
+    if (EXT_GROUPS[media].includes(ext)) return media
+  }
+  return 'other'
+}
+
+/** Durée d'accès de la formation et période gratuite (dates ISO, ou null pour aucune). */
+export async function saveBundleAccess(id: string, accessDays: number, freeFrom: string | null, freeUntil: string | null) {
+  return supabase.from('bundles').update({ access_days: accessDays, free_from: freeFrom, free_until: freeUntil }).eq('id', id)
 }
 
 export async function saveBundleDetails(id: string, description: string) {
@@ -276,19 +327,55 @@ export async function fetchBundleAssets(bundleId: string) {
   return { data: (data ?? []) as AdminAsset[], error }
 }
 
-const MIME_BY_EXT: Record<string, string> = {
-  pdf: 'application/pdf', mp4: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg',
-  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp',
+const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+/** Les seuls formats acceptés pour les fichiers de cours (même liste que le bucket "content"). */
+export const MIME_BY_EXT: Record<string, string> = {
+  pdf: 'application/pdf',
+  mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime',
+  mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', wav: 'audio/wav',
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif',
+  doc: 'application/msword', docx: DOCX, ppt: 'application/vnd.ms-powerpoint', pptx: PPTX,
+  xls: 'application/vnd.ms-excel', xlsx: XLSX,
+}
+const EXT_GROUPS: Record<MediaType, string[]> = {
+  pdf: ['pdf'],
+  video: ['mp4', 'webm', 'mov'],
+  audio: ['mp3', 'm4a', 'aac', 'ogg', 'wav'],
+  image: ['png', 'jpg', 'jpeg', 'webp', 'gif'],
+  document: ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx'],
+  other: Object.keys(MIME_BY_EXT),
+}
+/** Valeur de l'attribut accept du sélecteur de fichier, par type de support. */
+export const acceptFor = (media: MediaType) => EXT_GROUPS[media].map((e) => '.' + e).join(',')
+export const ASSET_MAX_BYTES = 500 * 1024 * 1024
+/** Au-delà, un PDF ne peut pas recevoir le filigrane (limite de la fonction get-asset). */
+export const PDF_MAX_BYTES = 20 * 1024 * 1024
+
+/** Vérifie le fichier avant l'envoi ; renvoie le type MIME retenu ou un message d'erreur. */
+export function checkAssetFile(media: MediaType, file: File): { mime: string; ext: string } | { message: string; code: 'EM_CLIENT' } {
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
+  if (!EXT_GROUPS[media].includes(ext)) {
+    return { code: 'EM_CLIENT', message: 'Format non accepté pour ce support.' }
+  }
+  const mime = MIME_BY_EXT[ext]
+  if (file.size === 0) return { code: 'EM_CLIENT', message: 'Le fichier est vide.' }
+  if (file.size > ASSET_MAX_BYTES) return { code: 'EM_CLIENT', message: 'Le fichier dépasse 500 Mo.' }
+  if (mime === 'application/pdf' && file.size > PDF_MAX_BYTES) {
+    return { code: 'EM_CLIENT', message: 'Un PDF ne doit pas dépasser 20 Mo, sinon le filigrane ne peut pas être ajouté. Compressez-le ou divisez-le.' }
+  }
+  return { mime, ext: ext === 'jpeg' ? 'jpg' : ext }
 }
 
 /** Envoie le fichier dans le bucket privé "content", puis le rattache au support. */
-export async function uploadAsset(bundleId: string, itemId: string, file: File) {
-  const ext = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'bin'
-  const mime = file.type || MIME_BY_EXT[ext] || 'application/octet-stream'
-  const path = `${bundleId}/${itemId}/${crypto.randomUUID()}.${ext}`
-  const up = await supabase.storage.from('content').upload(path, file, { contentType: mime, upsert: false })
+export async function uploadAsset(bundleId: string, itemId: string, media: MediaType, file: File) {
+  const checked = checkAssetFile(media, file)
+  if ('message' in checked) return { error: checked }
+  const path = `${bundleId}/${itemId}/${crypto.randomUUID()}.${checked.ext}`
+  const up = await supabase.storage.from('content').upload(path, file, { contentType: checked.mime, upsert: false })
   if (up.error) return { error: up.error }
-  const { error } = await supabase.from('item_assets').insert({ item_id: itemId, storage_path: path, mime_type: mime })
+  const { error } = await supabase.from('item_assets').insert({ item_id: itemId, storage_path: path, mime_type: checked.mime })
   if (error) await supabase.storage.from('content').remove([path])
   return { error }
 }
@@ -300,6 +387,8 @@ export async function deleteAsset(assetId: string) {
 }
 
 export async function uploadCover(bundleId: string, file: File, previous: string | null) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return { error: { code: 'EM_CLIENT', message: 'La couverture doit être une image JPG, PNG ou WEBP.' }, path: null }
+  if (file.size > 5 * 1024 * 1024) return { error: { code: 'EM_CLIENT', message: "L'image dépasse 5 Mo." }, path: null }
   const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
   const path = `${bundleId}/${crypto.randomUUID()}.${ext}`
   const up = await supabase.storage.from('covers').upload(path, file, { contentType: file.type, upsert: false })
@@ -319,7 +408,7 @@ export async function redeemAdminKey(key: string): Promise<AdminKeyResult> {
   const { data, error } = await supabase.rpc('redeem_admin_key', { p_key: key.trim() })
   if (error) return error.message.includes('rate_limited') ? 'rate_limited' : 'error'
   if (data !== true) return 'invalid'
-  // Nouveau jeton : le rôle est relu et le studio devient accessible (après l'authentificateur).
+  // Nouveau jeton : le rôle est relu et le studio devient accessible .
   await supabase.auth.refreshSession()
   return 'granted'
 }

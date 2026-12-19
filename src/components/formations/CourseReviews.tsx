@@ -9,6 +9,7 @@ import { averageRating, deleteMyReview, fetchCourseReviews, fetchMyReview, saveM
 import { formatDate } from '../../lib/enrollments'
 import { dbErrorMessage } from '../../lib/errors'
 import { intlLocale } from '../../i18n/locale'
+import StackedDeck from '../ui/StackedDeck'
 
 /** Avis des étudiants sur une formation ; seuls les étudiants qui y ont accès peuvent en écrire un. */
 export default function CourseReviews({ bundleId }: { bundleId: string }) {
@@ -86,23 +87,22 @@ export default function CourseReviews({ bundleId }: { bundleId: string }) {
           text={canReview ? t('Soyez le premier à partager votre expérience avec cette formation.') : t('Les étudiants inscrits pourront partager leur expérience ici.')}
           action={!user ? <Link to="/connexion" className="b b--ghost b--sm">{t('Se connecter pour donner un avis')}</Link> : undefined} />
       ) : (
-        <ul className="list">
-          {reviews.map((r, i) => (
-            <li key={i} className="list-row" style={{ alignItems: 'flex-start' }}>
-              <div className="list-row__main">
-                <strong>{r.author}{r.is_mine && ' · ' + t('vous')}</strong>
-                <Stars value={r.rating} size={14} /> <small>{formatDate(r.created_at)}</small>
-                {r.comment && <p style={{ margin: '6px 0 0', whiteSpace: 'pre-line' }}>{r.comment}</p>}
+        <StackedDeck label={t('Avis des étudiants')} items={reviews.map((r, i) => (
+          <article key={i} className="review-card">
+            <Stars value={r.rating} size={18} />
+            {r.comment ? <p className="review-card__text">« {r.comment} »</p> : <p className="review-card__text review-card__text--empty">{t('Note sans commentaire')}</p>}
+            <footer>
+              <span className="review-card__avatar" aria-hidden="true">{r.author.trim().slice(0, 1).toUpperCase()}</span>
+              <span><strong>{r.author}{r.is_mine && ' · ' + t('vous')}</strong><small>{formatDate(r.created_at)}</small></span>
+            </footer>
+            {r.is_mine && !editing && (
+              <div className="review-card__actions">
+                <button type="button" className="b b--link" onClick={() => setEditing(true)}>{t('Modifier')}</button>
+                <button type="button" className="b b--link" onClick={remove}>{t('Supprimer')}</button>
               </div>
-              {r.is_mine && !editing && (
-                <div className="list-row__side">
-                  <button type="button" className="b b--link" onClick={() => setEditing(true)}>{t('Modifier')}</button>
-                  <button type="button" className="b b--link" onClick={remove}>{t('Supprimer')}</button>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+            )}
+          </article>
+        ))} />
       )}
     </section>
   )

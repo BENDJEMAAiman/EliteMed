@@ -195,10 +195,11 @@ set local role authenticated;
 select pg_temp.session_for(4,'aal1');
 insert into orders_seen values ('g6', (public.create_order(array[pg_temp.test_id(14)],'cash')->>'id')::uuid);
 select pg_temp.session_for(3,'aal2');
-select public.admin_review_order(pg_temp.oid('g6'),'approved','Fixture payment 6',90);
-select pg_temp.tap((select e.expires_at-s.expires_at=interval '90 days'
-  from public.entitlements e, ent_snap s where s.label='g6' and e.user_id=pg_temp.test_id(4) and e.bundle_id=pg_temp.test_id(14)),
-  'a duration override replaces the bundle term on approval');
+select public.admin_review_order(pg_temp.oid('g6'),'approved','Fixture payment 6');
+select pg_temp.tap((select e.expires_at-s.expires_at=make_interval(days => b.access_days)
+  from public.entitlements e, ent_snap s, public.bundles b
+  where s.label='g6' and e.user_id=pg_temp.test_id(4) and e.bundle_id=pg_temp.test_id(14) and b.id=pg_temp.test_id(14)),
+  'an approval extends access by the bundle''s own access time');
 
 select public.admin_grant(pg_temp.test_id(5),pg_temp.test_id(14),'Manual fixture grant',10);
 select pg_temp.tap((select expires_at-starts_at=interval '10 days' and source_order_id is null and granted_by=pg_temp.test_id(3)
